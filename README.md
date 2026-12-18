@@ -24,6 +24,41 @@ Built for the **Build Your Bridge** hackathon (**Payments & Remittances** & **St
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/01-home.png" alt="Korpuy Home screen in light mode" width="220" /><br />
+      <sub><strong>1. Home &amp; Bridge Preview</strong></sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/02-scan-qr.png" alt="Scan clinic or shop QR code flow" width="220" /><br />
+      <sub><strong>2. Scan / Upload VietQR</strong></sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/03-bill-bridge.png" alt="Live Hanoi VietQR 10-stone bridge progress" width="220" /><br />
+      <sub><strong>3. Shared 10-Stone Bridge</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/04-paysheet-account.png" alt="PaySheet zero-extension Instant Testnet account setup" width="220" /><br />
+      <sub><strong>4. Instant 25 USDC Account</strong></sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/05-paysheet-reflector.png" alt="Live Reflector SEP-40 oracle check and 120s quote ring" width="220" /><br />
+      <sub><strong>5. Reflector SEP-40 &amp; Lock</strong></sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/06-receipt-dark.png" alt="Dark mode settled receipt with Deposit and Fystack MPC Payout Stellar Expert links" width="220" /><br />
+      <sub><strong>6. Receipt &amp; Fystack Proof (Dark)</strong></sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## What It Solves
 
 Cross-border family support is usually fragmented across separate bank transfers, opaque FX spreads, and awkward coordination in group chats ("did anyone pay Aunt Maria's clinic bill yet?").
