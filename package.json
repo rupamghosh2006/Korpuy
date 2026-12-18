@@ -1,0 +1,25 @@
+{
+  "name": "korpuy",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "phase1:proof": "tsx scripts/phase1-fystack-proof.ts",
+    "phase1:gaian": "tsx scripts/phase1-proof-of-payment.ts",
+    "gaian:diagnose": "tsx scripts/diagnose-gaian.ts",
+    "testnet:setup-usdc": "tsx scripts/setup-testnet-usdc.ts",
+    "test:phase1": "tsx --test tests/phase1-offline.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fystack/sdk": "^0.2.0",
+    "@gaian-network/sdk": "^2.0.0",
+    "@stellar/stellar-sdk": "latest",
+    "dotenv": "^16.4.7",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}
