@@ -372,14 +372,13 @@ export function PaySheet({
           error?: string;
           readiness?: WalletReadiness;
         };
+        if (reserveData.reflector) {
+          setReflectorRates(reserveData.reflector);
+        }
         if (!reserveRes.ok) {
           if (reserveData.readiness) setReadiness(reserveData.readiness);
           setFailedStage(0);
           throw new Error(reserveData.error || 'Could not reserve share in Neon Postgres.');
-        }
-
-        if (reserveData.reflector) {
-          setReflectorRates(reserveData.reflector);
         }
 
         if (
@@ -782,9 +781,16 @@ export function PaySheet({
 
                   {reflectorRates ? (
                     <div className="pt-0.5 space-y-0.5">
-                      <span className="inline-flex items-center rounded-full bg-[#EAF6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          reflectorRates.withinMarketThreshold
+                            ? 'bg-[#EAF6EE] text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]'
+                            : 'bg-[#FCECE8] text-[#A83E28] dark:bg-[#361C19] dark:text-[#F29582]'
+                        }`}
+                      >
                         Reflector SEP-40: 1 USDC = ${reflectorRates.usdcPriceUsd.toFixed(4)} (
-                        {reflectorRates.usdcSpreadPct}% spread)
+                        {reflectorRates.usdcSpreadPct}% spread
+                        {reflectorRates.withinMarketThreshold ? '' : ' — paused > 0.4%'})
                       </span>
                       <p className="font-mono text-[10px] text-[#5B6472] dark:text-[#A8B2C1]">
                         Oracle {reflectorRates.contractId.slice(0, 6)}...

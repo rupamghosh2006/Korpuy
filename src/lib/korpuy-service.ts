@@ -18,7 +18,11 @@ import {
   verifySubmittedHorizonDepositTx,
 } from './horizon-verify';
 import { formatMinorUnits, getCurrencyDecimals, majorAmountToMinorUnits, parseDecimalToMinorUnits } from './money';
-import { getReflectorTestnetRates, type ReflectorRatesSnapshot } from './reflector';
+import {
+  evaluateReflectorMarketGuard,
+  getReflectorTestnetRates,
+  type ReflectorRatesSnapshot,
+} from './reflector';
 import {
   buildUnsignedStellarUsdcPaymentXdr,
   checkTestnetWalletReadiness,
@@ -419,17 +423,48 @@ export interface ReservePaymentResult {
   reflector?: ReflectorRatesSnapshot | undefined;
 }
 
+export interface ReserveAndBuildPaymentDeps {
+  getReflectorRates?: () => Promise<ReflectorRatesSnapshot>;
+}
+
+/**
+ * Verifies live Reflector SEP-40 USDC peg bounds before locking/returning a payment quote;
+ * invokes `onBlocked` (to release the reservation) and throws HTTP 422 if outside threshold.
+ */
+export async function assertReflectorWithinMarketThreshold(params?: {
+  getReflectorRates?: () => Promise<ReflectorRatesSnapshot>;
+  onBlocked?: (reason: string) => Promise<void>;
+}): Promise<ReflectorRatesSnapshot> {
+  const fetchRates = params?.getReflectorRates ?? (() => getReflectorTestnetRates());
+  const snapshot = await fetchRates();
+  const guard = evaluateReflectorMarketGuard(snapshot);
+  if (!guard.ok) {
+    if (params?.onBlocked) {
+      await params.onBlocked(guard.reason);
+    }
+    throw new KorpuyAppError(guard.reason, 422, {
+      code: 'REFLECTOR_SPREAD_EXCEEDED',
+      reflector: snapshot,
+    });
+  }
+  return snapshot;
+}
+
 /**
  * Locks the bill row in Postgres, reserves the payer's share against completed + active
- * reservations, builds a verified Testnet USDC deposit XDR, and supports safe refresh resume.
+ * reservations, enforces the Reflector SEP-40 peg threshold, and builds a verified Testnet
+ * USDC deposit XDR with safe refresh resume.
  */
-export async function reserveAndBuildPayment(input: {
-  billToken: string;
-  payerName: string;
-  payerAddress: string;
-  amountMajor: string;
-  resumePaymentId?: string | undefined;
-}): Promise<ReservePaymentResult> {
+export async function reserveAndBuildPayment(
+  input: {
+    billToken: string;
+    payerName: string;
+    payerAddress: string;
+    amountMajor: string;
+    resumePaymentId?: string | undefined;
+  },
+  deps?: ReserveAndBuildPaymentDeps,
+): Promise<ReservePaymentResult> {
   if (!StrKey.isValidEd25519PublicKey(input.payerAddress)) {
     throw new KorpuyAppError('Connected Stellar address is invalid', 400);
   }
@@ -587,26 +622,37 @@ export async function reserveAndBuildPayment(input: {
     };
   }
 
-  if (locked.kind === 'resume_unsigned') {
-    return {
-      paymentId: locked.payment.id,
-      resumed: true,
-      status: 'awaiting_signature',
-      payerName: locked.payment.payerName,
-      payerAddress: locked.payment.payerAddress,
-      amountMinor: locked.payment.amountMinor.toString(),
-      amountFormatted: formatMinorUnits(locked.payment.amountMinor, decimals),
-      usdcAmount: locked.payment.usdcAmount,
-      depositAddress: locked.bill.depositAddress,
-      memo: locked.payment.memo,
-      unsignedXdr: locked.payment.unsignedXdr,
-      txHash: null,
-      expiresAt: locked.payment.expiresAt.toISOString(),
-    };
-  }
-
-  // Build & verify XDR outside Postgres lock
   try {
+    const reflectorSnap = await assertReflectorWithinMarketThreshold({
+      ...(deps?.getReflectorRates ? { getReflectorRates: deps.getReflectorRates } : {}),
+      onBlocked: async (reason) => {
+        await db
+          .update(payments)
+          .set({ status: 'failed', errorMessage: reason, updatedAt: new Date() })
+          .where(eq(payments.id, locked.payment.id));
+      },
+    });
+
+    if (locked.kind === 'resume_unsigned') {
+      return {
+        paymentId: locked.payment.id,
+        resumed: true,
+        status: 'awaiting_signature',
+        payerName: locked.payment.payerName,
+        payerAddress: locked.payment.payerAddress,
+        amountMinor: locked.payment.amountMinor.toString(),
+        amountFormatted: formatMinorUnits(locked.payment.amountMinor, decimals),
+        usdcAmount: locked.payment.usdcAmount,
+        depositAddress: locked.bill.depositAddress,
+        memo: locked.payment.memo,
+        unsignedXdr: locked.payment.unsignedXdr,
+        txHash: null,
+        expiresAt: locked.payment.expiresAt.toISOString(),
+        reflector: reflectorSnap,
+      };
+    }
+
+    // Check readiness & build XDR outside Postgres lock
     const readiness: WalletReadiness = await checkTestnetWalletReadiness({
       address: input.payerAddress,
       requiredUsdc: locked.payment.usdcAmount,
@@ -647,7 +693,6 @@ export async function reserveAndBuildPayment(input: {
     });
 
     const newExpiry = new Date(built.maxTime * 1000);
-    const reflectorSnap = await getReflectorTestnetRates().catch(() => undefined);
     await db
       .update(payments)
       .set({
@@ -672,7 +717,7 @@ export async function reserveAndBuildPayment(input: {
       unsignedXdr: built.xdr,
       txHash: null,
       expiresAt: newExpiry.toISOString(),
-      ...(reflectorSnap ? { reflector: reflectorSnap } : {}),
+      reflector: reflectorSnap,
     };
   } catch (err) {
     if (err instanceof KorpuyAppError) throw err;

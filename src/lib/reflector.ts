@@ -16,6 +16,7 @@ import {
 
 export const REFLECTOR_TESTNET_CONTRACT_ID =
   'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63';
+export const MAX_USDC_PEG_SPREAD_PCT = 0.4;
 
 const CACHE_TTL_MS = 30_000;
 const SIM_TIMEOUT_MS = 6_000;
@@ -59,6 +60,49 @@ function scaledIntToNumber(price: bigint, decimals: number): number {
   const whole = Number(price / scale);
   const frac = Number(price % scale) / Number(scale);
   return whole + frac;
+}
+
+/**
+ * Computes USDC peg spread percentage against $1.00 USD and whether it stays within
+ * the allowed market threshold (fails closed on invalid/non-positive oracle prices).
+ */
+export function computeUsdcSpreadMetrics(
+  usdcPriceUsd: number,
+  maxSpreadPct: number = MAX_USDC_PEG_SPREAD_PCT,
+): { usdcSpreadPct: number; withinMarketThreshold: boolean } {
+  if (!Number.isFinite(usdcPriceUsd) || usdcPriceUsd <= 0) {
+    return { usdcSpreadPct: 100, withinMarketThreshold: false };
+  }
+  const usdcSpreadPct = Number((Math.abs(usdcPriceUsd - 1) * 100).toFixed(3));
+  return {
+    usdcSpreadPct,
+    withinMarketThreshold: usdcSpreadPct <= maxSpreadPct,
+  };
+}
+
+export type ReflectorMarketGuardResult =
+  | { ok: true; snapshot: ReflectorRatesSnapshot }
+  | { ok: false; reason: string; snapshot: ReflectorRatesSnapshot };
+
+/**
+ * Evaluates whether a Reflector oracle snapshot satisfies Korpuy's stablecoin market
+ * threshold before creating or signing a bill share payment.
+ */
+export function evaluateReflectorMarketGuard(
+  snapshot: ReflectorRatesSnapshot,
+): ReflectorMarketGuardResult {
+  const computed = computeUsdcSpreadMetrics(snapshot.usdcPriceUsd);
+  const effectiveSpreadPct = Math.max(snapshot.usdcSpreadPct, computed.usdcSpreadPct);
+  if (!snapshot.withinMarketThreshold || !computed.withinMarketThreshold) {
+    return {
+      ok: false,
+      snapshot,
+      reason: `Reflector SEP-40 paused checkout: USDC price ($${
+        Number.isFinite(snapshot.usdcPriceUsd) ? snapshot.usdcPriceUsd.toFixed(4) : '0.0000'
+      }, ${effectiveSpreadPct}% spread) exceeds the ${MAX_USDC_PEG_SPREAD_PCT}% market threshold.`,
+    };
+  }
+  return { ok: true, snapshot };
 }
 
 async function simulateReflectorCall(
@@ -121,7 +165,7 @@ async function fetchReflectorTestnetFresh(
   const xlmPriceUsd = scaledIntToNumber(xlmData.price, decimals);
   const eurcPriceUsd = eurcData ? scaledIntToNumber(eurcData.price, decimals) : 1.07;
 
-  const usdcSpreadPct = Number((Math.abs(usdcPriceUsd - 1) * 100).toFixed(3));
+  const { usdcSpreadPct, withinMarketThreshold } = computeUsdcSpreadMetrics(usdcPriceUsd);
   const oracleTsSeconds = Number(usdcData.timestamp);
 
   return {
@@ -131,7 +175,7 @@ async function fetchReflectorTestnetFresh(
     decimals,
     usdcPriceUsd,
     usdcSpreadPct,
-    withinMarketThreshold: usdcSpreadPct <= 0.4,
+    withinMarketThreshold,
     xlmPriceUsd,
     eurcPriceUsd,
     oracleTimestampIso: new Date(oracleTsSeconds * 1000).toISOString(),

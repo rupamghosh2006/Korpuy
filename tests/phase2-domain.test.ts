@@ -19,7 +19,17 @@ import {
 } from '../src/lib/bill-math';
 import { STELLAR_TESTNET_USDC_CODE, STELLAR_TESTNET_USDC_ISSUER } from '../src/lib/gaian';
 import { verifySignedDepositXdrOwnership } from '../src/lib/horizon-verify';
+import {
+  KorpuyAppError,
+  assertReflectorWithinMarketThreshold,
+} from '../src/lib/korpuy-service';
 import { parsePaymentQrLocally } from '../src/lib/qr-parser';
+import {
+  REFLECTOR_TESTNET_CONTRACT_ID,
+  computeUsdcSpreadMetrics,
+  evaluateReflectorMarketGuard,
+  type ReflectorRatesSnapshot,
+} from '../src/lib/reflector';
 
 test('billMinorToUsdcStroops and splitTotalMinorEvenly preserve exact sums', () => {
   assert.equal(billMinorToUsdcStroops(1050n, 'USD'), 105000000n);
@@ -168,4 +178,84 @@ test('billMinorToUsdcStroops converts VND and PHP with integer precision and par
     'web+stellar:pay?destination=GB6FRXPUBOCD4TTZWNWOYATPGPDBLPUUKBGQVIVYEEMA65OPSKSDRHTE&amount=165.35',
   );
   assert.equal(fixedSep.hasFixedAmount, true);
+});
+
+function makeReflectorSnapshot(
+  overrides: Partial<ReflectorRatesSnapshot> = {},
+): ReflectorRatesSnapshot {
+  const nowIso = '2026-12-18T14:00:00.000Z';
+  return {
+    source: 'reflector-testnet',
+    contractId: REFLECTOR_TESTNET_CONTRACT_ID,
+    rpcUrl: 'https://soroban-testnet.stellar.org',
+    decimals: 14,
+    usdcPriceUsd: 0.9997,
+    usdcSpreadPct: 0.03,
+    withinMarketThreshold: true,
+    xlmPriceUsd: 0.1149,
+    eurcPriceUsd: 1.07,
+    oracleTimestampIso: nowIso,
+    fetchedAtIso: nowIso,
+    ...overrides,
+  };
+}
+
+test('computeUsdcSpreadMetrics & evaluateReflectorMarketGuard enforce 0.4% peg threshold and fail closed on invalid prices', () => {
+  assert.deepEqual(computeUsdcSpreadMetrics(0.996), {
+    usdcSpreadPct: 0.4,
+    withinMarketThreshold: true,
+  });
+  assert.deepEqual(computeUsdcSpreadMetrics(0.9959), {
+    usdcSpreadPct: 0.41,
+    withinMarketThreshold: false,
+  });
+  assert.equal(computeUsdcSpreadMetrics(0).withinMarketThreshold, false);
+  assert.equal(computeUsdcSpreadMetrics(Number.NaN).withinMarketThreshold, false);
+
+  const healthy = evaluateReflectorMarketGuard(makeReflectorSnapshot());
+  assert.equal(healthy.ok, true);
+
+  // Even if withinMarketThreshold flag is true, spread > 0.4% fails closed
+  const mismatched = evaluateReflectorMarketGuard(
+    makeReflectorSnapshot({ usdcPriceUsd: 1.02, usdcSpreadPct: 2.0, withinMarketThreshold: true }),
+  );
+  assert.equal(mismatched.ok, false);
+  if (!mismatched.ok) {
+    assert.match(mismatched.reason, /Reflector SEP-40 paused checkout/);
+  }
+});
+
+test('assertReflectorWithinMarketThreshold allows healthy quotes and rolls back with HTTP 422 when spread exceeds threshold', async () => {
+  let rolledBackReason: string | null = null;
+  const okSnap = await assertReflectorWithinMarketThreshold({
+    getReflectorRates: async () => makeReflectorSnapshot({ usdcPriceUsd: 0.9998, usdcSpreadPct: 0.02 }),
+    onBlocked: async (reason) => {
+      rolledBackReason = reason;
+    },
+  });
+  assert.equal(okSnap.withinMarketThreshold, true);
+  assert.equal(rolledBackReason, null);
+
+  await assert.rejects(
+    () =>
+      assertReflectorWithinMarketThreshold({
+        getReflectorRates: async () =>
+          makeReflectorSnapshot({
+            usdcPriceUsd: 0.985,
+            usdcSpreadPct: 1.5,
+            withinMarketThreshold: false,
+          }),
+        onBlocked: async (reason) => {
+          rolledBackReason = reason;
+        },
+      }),
+    (err: unknown) => {
+      assert.ok(err instanceof KorpuyAppError);
+      assert.equal(err.statusCode, 422);
+      assert.equal(err.details?.code, 'REFLECTOR_SPREAD_EXCEEDED');
+      assert.ok(err.details?.reflector);
+      return true;
+    },
+  );
+  assert.match(rolledBackReason ?? '', /1\.5% spread/);
 });
