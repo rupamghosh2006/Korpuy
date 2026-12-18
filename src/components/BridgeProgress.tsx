@@ -191,8 +191,12 @@ export function BridgeProgress({
       <div
         className={cn(
           'relative overflow-hidden transition-shadow duration-200',
-          compact ? 'rounded-xl bg-[#FAF6EF] p-2' : 'rounded-2xl bg-[#FAF6EF] px-3 pt-3 pb-2',
-          isComplete && !compact && 'ring-1 ring-[#2E8B57]/30 shadow-[0_0_24px_rgba(14,124,134,0.16)]',
+          compact
+            ? 'rounded-xl bg-[#FAF6EF] p-2 dark:bg-[#121821]'
+            : 'rounded-2xl bg-[#FAF6EF] px-3 pt-3 pb-2 dark:bg-[#121821]',
+          isComplete &&
+            !compact &&
+            'ring-1 ring-[#2E8B57]/30 shadow-[0_0_24px_rgba(14,124,134,0.16)] dark:ring-[#2E8B57]/50',
         )}
       >
         <svg
@@ -207,9 +211,9 @@ export function BridgeProgress({
               </clipPath>
             ))}
             <radialGradient id={`bridge-glow-${uid}`} cx="50%" cy="62%" r="55%">
-              <stop offset="0%" stopColor="#0E7C86" stopOpacity="0.20" />
-              <stop offset="60%" stopColor="#F2A93B" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#FAF6EF" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--bridge-river, #0E7C86)" stopOpacity="0.22" />
+              <stop offset="60%" stopColor="#F2A93B" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="var(--bg-cream, #FAF6EF)" stopOpacity="0" />
             </radialGradient>
             <filter id={`stone-lock-glow-${uid}`} x="-15%" y="-15%" width="130%" height="130%">
               <feDropShadow dx="0" dy="2" stdDeviation="3.5" floodColor="#0E7C86" floodOpacity="0.25" />
@@ -230,14 +234,14 @@ export function BridgeProgress({
           {/* Left & right earthen bridge abutments */}
           <path
             d="M 12 132 L 54 128 L 76 146 L 12 146 Z"
-            fill="#E7DFD2"
-            stroke="#CFC5B4"
+            fill="var(--bridge-abutment-fill, #E7DFD2)"
+            stroke="var(--bridge-abutment-stroke, #CFC5B4)"
             strokeWidth="1.2"
           />
           <path
             d="M 348 132 L 306 128 L 284 146 L 348 146 Z"
-            fill="#E7DFD2"
-            stroke="#CFC5B4"
+            fill="var(--bridge-abutment-fill, #E7DFD2)"
+            stroke="var(--bridge-abutment-stroke, #CFC5B4)"
             strokeWidth="1.2"
           />
 
@@ -245,16 +249,16 @@ export function BridgeProgress({
           <path
             d="M 88 141 Q 112 137 136 141 T 184 141 T 232 141 T 272 141"
             fill="none"
-            stroke="#0E7C86"
-            strokeOpacity={isComplete ? '0.45' : '0.26'}
+            stroke="var(--bridge-river, #0E7C86)"
+            strokeOpacity={isComplete ? '0.50' : '0.30'}
             strokeWidth="2"
             strokeLinecap="round"
           />
           <path
             d="M 118 149 Q 146 146 174 149 T 242 149"
             fill="none"
-            stroke="#0E7C86"
-            strokeOpacity={isComplete ? '0.32' : '0.18'}
+            stroke="var(--bridge-river, #0E7C86)"
+            strokeOpacity={isComplete ? '0.36' : '0.20'}
             strokeWidth="1.6"
             strokeLinecap="round"
           />
@@ -262,13 +266,15 @@ export function BridgeProgress({
           {/* 10 arch stone segments */}
           <g filter={isComplete ? `url(#stone-lock-glow-${uid})` : undefined}>
             {segments.map((seg) => {
-              const strokeColor = seg.hasFill ? 'rgba(27, 36, 51, 0.22)' : '#C8BEB0';
+              const strokeColor = seg.hasFill
+                ? 'var(--bridge-stone-filled-border, rgba(27, 36, 51, 0.22))'
+                : 'var(--bridge-stone-border, #C8BEB0)';
               const stoneContent = (
                 <>
                   {/* Base hollow stone outline fill */}
                   <path
                     d={seg.stonePath}
-                    fill="#FFFFFF"
+                    fill="var(--bridge-stone-empty, #FFFFFF)"
                   />
                   {/* Partial or multi-payer proportional fills */}
                   <g clipPath={`url(#stone-clip-${uid}-${seg.idx})`}>
@@ -307,11 +313,15 @@ export function BridgeProgress({
 
         {!compact ? (
           <div className="mt-1.5 flex items-baseline justify-between gap-2 px-1">
-            <p className="tabular-nums text-sm font-semibold text-[#1B2433]">{summaryText}</p>
+            <p className="tabular-nums text-sm font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
+              {summaryText}
+            </p>
             <span
               className={cn(
                 'tabular-nums text-sm font-bold',
-                isComplete ? 'text-[#1E6B42]' : 'text-[#0E7C86]',
+                isComplete
+                  ? 'text-[#1E6B42] dark:text-[#7CE0A6]'
+                  : 'text-[#0E7C86] dark:text-[#45BFC9]',
               )}
             >
               {formatMessage(m.bill.percentLabel, { percent })}
@@ -326,11 +336,11 @@ export function BridgeProgress({
           {legendEntries.map((entry) => (
             <span
               key={`${entry.name}-${entry.color}`}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6472]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6472] dark:text-[#A8B2C1]"
             >
               <span
                 aria-hidden="true"
-                className="h-2.5 w-2.5 rounded-full border border-black/10"
+                className="h-2.5 w-2.5 rounded-full border border-black/10 dark:border-white/20"
                 style={{ backgroundColor: entry.color }}
               />
               <span>{entry.name}</span>

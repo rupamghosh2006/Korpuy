@@ -282,7 +282,7 @@ export default function NewBillPage() {
         <div className="space-y-5">
           {step !== 'share' ? (
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-[#5B6472]">
+              <p className="text-xs font-semibold text-[#5B6472] dark:text-[#A8B2C1]">
                 {formatMessage(m.newBill.stepLabel, { current: stepNumber, total: 3 })}
               </p>
               <div className="flex items-center gap-2" aria-label={`Step ${stepNumber} of 3`}>
@@ -295,7 +295,7 @@ export default function NewBillPage() {
                         ? 'w-7 bg-[#0E7C86]'
                         : dot < stepNumber
                           ? 'w-2.5 bg-[#2E8B57]'
-                          : 'w-2.5 bg-[#D4C9B8]',
+                          : 'w-2.5 bg-[#D4C9B8] dark:bg-[#3A475E]',
                     )}
                   />
                 ))}
@@ -306,10 +306,10 @@ export default function NewBillPage() {
           {step === 1 ? (
             <section className="space-y-4">
               <div className="space-y-1">
-                <h1 className="font-heading text-2xl font-semibold text-[#1B2433]">
+                <h1 className="font-heading text-2xl font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
                   {m.newBill.step1.title}
                 </h1>
-                <p className="text-sm text-[#5B6472]">{m.newBill.step1.subtitle}</p>
+                <p className="text-sm text-[#5B6472] dark:text-[#A8B2C1]">{m.newBill.step1.subtitle}</p>
               </div>
 
               {qrUnsupported || previewState === 'error_qr_unsupported' ? (
@@ -322,7 +322,7 @@ export default function NewBillPage() {
                 />
               ) : null}
 
-              <div className="overflow-hidden rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
+              <div className="overflow-hidden rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)] dark:border-[#2B3648] dark:bg-[#1A2230]">
                 <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl bg-[#1B2433]">
                   {cameraActive ? (
                     <video
@@ -361,8 +361,8 @@ export default function NewBillPage() {
                     </span>
                   </Button>
 
-                  <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1B2433] transition-colors hover:bg-[#F5EFE4] focus-within:ring-2 focus-within:ring-[#0E7C86]">
-                    <Upload className="h-4 w-4 text-[#0E7C86]" aria-hidden="true" />
+                  <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1B2433] transition-colors hover:bg-[#F5EFE4] focus-within:ring-2 focus-within:ring-[#0E7C86] dark:border-[#3A475E] dark:bg-[#222B3B] dark:text-[#F3EFE6] dark:hover:bg-[#283346]">
+                    <Upload className="h-4 w-4 text-[#0E7C86] dark:text-[#45BFC9]" aria-hidden="true" />
                     <span>{m.newBill.step1.uploadImage}</span>
                     <input
                       type="file"
@@ -373,21 +373,21 @@ export default function NewBillPage() {
                   </label>
                 </div>
 
-                <div className="mt-3 border-t border-[#E5DDD0] pt-3 text-center">
+                <div className="mt-3 border-t border-[#E5DDD0] pt-3 text-center dark:border-[#2B3648]">
                   <button
                     type="button"
                     onClick={() => setShowPasteBox((v) => !v)}
-                    className="inline-flex min-h-[44px] items-center justify-center px-3 text-sm font-semibold text-[#0E7C86] underline-offset-4 hover:underline cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center justify-center px-3 text-sm font-semibold text-[#0E7C86] underline-offset-4 hover:underline dark:text-[#45BFC9] cursor-pointer"
                   >
                     {m.newBill.step1.pasteToggle}
                   </button>
                 </div>
 
                 {showPasteBox ? (
-                  <div className="mt-2 space-y-2.5 rounded-xl bg-[#FAF6EF] p-3">
+                  <div className="mt-2 space-y-2.5 rounded-xl bg-[#FAF6EF] p-3 dark:bg-[#121821]">
                     <label
                       htmlFor="paste-qr-input"
-                      className="block text-xs font-semibold text-[#1B2433]"
+                      className="block text-xs font-semibold text-[#1B2433] dark:text-[#F3EFE6]"
                     >
                       {m.newBill.step1.pasteLabel}
                     </label>
@@ -397,7 +397,7 @@ export default function NewBillPage() {
                       value={pastedQr}
                       onChange={(e) => setPastedQr(e.target.value)}
                       placeholder={m.newBill.step1.pastePlaceholder}
-                      className="w-full rounded-xl border border-[#D4C9B8] bg-white px-3 py-2 text-sm text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
+                      className="w-full rounded-xl border border-[#D4C9B8] bg-white px-3 py-2 text-sm text-[#1B2433] focus:border-[#0E7C86] focus:outline-none dark:border-[#3A475E] dark:bg-[#1A2230] dark:text-[#F3EFE6]"
                     />
                     <Button
                       variant="secondary"
@@ -411,8 +411,10 @@ export default function NewBillPage() {
                 ) : null}
               </div>
 
-              <div className="space-y-2 rounded-[16px] border border-[#E5DDD0] bg-[#F5EFE4]/70 p-3.5">
-                <p className="text-xs font-semibold text-[#5B6472]">Quick Testnet QR samples</p>
+              <div className="space-y-2 rounded-[16px] border border-[#E5DDD0] bg-[#F5EFE4]/70 p-3.5 dark:border-[#2B3648] dark:bg-[#1A2230]/85">
+                <p className="text-xs font-semibold text-[#5B6472] dark:text-[#A8B2C1]">
+                  Quick Testnet QR samples
+                </p>
                 <div className="flex flex-wrap gap-2">
                   <Chip interactive onClick={() => void applyQrText(SAMPLE_VIETQR)}>
                     Try Hanoi VietQR (VND)
@@ -447,10 +449,10 @@ export default function NewBillPage() {
           {step === 2 ? (
             <section className="space-y-4">
               <div className="space-y-1">
-                <h1 className="font-heading text-2xl font-semibold text-[#1B2433]">
+                <h1 className="font-heading text-2xl font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
                   {m.newBill.step2.title}
                 </h1>
-                <p className="text-sm text-[#5B6472]">{m.newBill.step2.subtitle}</p>
+                <p className="text-sm text-[#5B6472] dark:text-[#A8B2C1]">{m.newBill.step2.subtitle}</p>
               </div>
 
               <MerchantCard
@@ -461,8 +463,8 @@ export default function NewBillPage() {
                 verified
               />
 
-              <div className="space-y-3.5 rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.05)]">
-                <div className="rounded-xl border border-[#BDE0E4] bg-[#E6F4F5]/70 px-3 py-2.5 text-xs text-[#0A5A62]">
+              <div className="space-y-3.5 rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.05)] dark:border-[#2B3648] dark:bg-[#1A2230]">
+                <div className="rounded-xl border border-[#BDE0E4] bg-[#E6F4F5]/70 px-3 py-2.5 text-xs text-[#0A5A62] dark:border-[#1F5E66] dark:bg-[#13353D] dark:text-[#6ED6DF]">
                   <strong>Live Stellar Testnet + Fystack MPC:</strong> Saves to Neon Postgres and
                   settles Circle Testnet USDC on-chain.
                 </div>
@@ -470,7 +472,7 @@ export default function NewBillPage() {
                 <div>
                   <label
                     htmlFor="merchant-name"
-                    className="block text-sm font-semibold text-[#1B2433]"
+                    className="block text-sm font-semibold text-[#1B2433] dark:text-[#F3EFE6]"
                   >
                     {m.newBill.step2.merchantNameLabel}
                   </label>
@@ -478,7 +480,7 @@ export default function NewBillPage() {
                     id="merchant-name"
                     value={merchantName}
                     onChange={(e) => setMerchantName(e.target.value)}
-                    className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
+                    className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none dark:border-[#3A475E] dark:bg-[#121821] dark:text-[#F3EFE6]"
                   />
                 </div>
 
@@ -486,7 +488,7 @@ export default function NewBillPage() {
                   <div>
                     <label
                       htmlFor="merchant-city"
-                      className="block text-sm font-semibold text-[#1B2433]"
+                      className="block text-sm font-semibold text-[#1B2433] dark:text-[#F3EFE6]"
                     >
                       {m.newBill.step2.cityLabel}
                     </label>
@@ -494,14 +496,14 @@ export default function NewBillPage() {
                       id="merchant-city"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
+                      className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none dark:border-[#3A475E] dark:bg-[#121821] dark:text-[#F3EFE6]"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="merchant-currency"
-                      className="block text-sm font-semibold text-[#1B2433]"
+                      className="block text-sm font-semibold text-[#1B2433] dark:text-[#F3EFE6]"
                     >
                       {m.newBill.step2.currencyLabel}
                     </label>
@@ -517,7 +519,7 @@ export default function NewBillPage() {
                           nextCur === 'VND' ? '250000' : nextCur === 'PHP' ? '500.00' : '3.00',
                         );
                       }}
-                      className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3 py-2 text-[15px] font-medium text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
+                      className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3 py-2 text-[15px] font-medium text-[#1B2433] focus:border-[#0E7C86] focus:outline-none dark:border-[#3A475E] dark:bg-[#121821] dark:text-[#F3EFE6]"
                     >
                       <option value="USD">USD ($)</option>
                       <option value="VND">VND (₫)</option>
@@ -530,14 +532,14 @@ export default function NewBillPage() {
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="stellar-address"
-                      className="block text-xs font-semibold text-[#1B2433]"
+                      className="block text-xs font-semibold text-[#1B2433] dark:text-[#F3EFE6]"
                     >
                       {m.newBill.step2.stellarAddressLabel}
                     </label>
                     <button
                       type="button"
                       onClick={() => setStellarAddress(VERIFIED_DEMO_STELLAR_ADDRESS)}
-                      className="text-xs font-semibold text-[#0E7C86] underline hover:opacity-80 cursor-pointer"
+                      className="text-xs font-semibold text-[#0E7C86] underline hover:opacity-80 dark:text-[#45BFC9] cursor-pointer"
                     >
                       Use Testnet demo recipient
                     </button>
@@ -549,7 +551,7 @@ export default function NewBillPage() {
                     maxLength={56}
                     value={stellarAddress}
                     onChange={(e) => setStellarAddress(e.target.value)}
-                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D4C9B8] bg-white px-3 py-2 font-mono text-xs text-[#1B2433]"
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D4C9B8] bg-white px-3 py-2 font-mono text-xs text-[#1B2433] dark:border-[#3A475E] dark:bg-[#121821] dark:text-[#F3EFE6]"
                   />
                 </div>
               </div>
@@ -573,15 +575,15 @@ export default function NewBillPage() {
           {step === 3 ? (
             <form onSubmit={handleCreateBill} className="space-y-4">
               <div className="space-y-1">
-                <h1 className="font-heading text-2xl font-semibold text-[#1B2433]">
+                <h1 className="font-heading text-2xl font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
                   {m.newBill.step3.title}
                 </h1>
-                <p className="text-sm text-[#5B6472]">
+                <p className="text-sm text-[#5B6472] dark:text-[#A8B2C1]">
                   {formatMessage(m.newBill.step3.subtitle, { currency })}
                 </p>
               </div>
 
-              <div className="space-y-4 rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
+              <div className="space-y-4 rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)] dark:border-[#2B3648] dark:bg-[#1A2230]">
                 <AmountInput
                   id="new-bill-total"
                   label={m.newBill.step3.totalLabel}
@@ -597,7 +599,7 @@ export default function NewBillPage() {
                 />
 
                 {readinessSteps.length > 0 ? (
-                  <ul className="list-disc space-y-1 rounded-xl bg-[#FCECE8] p-3 pl-6 text-xs text-[#A83E28]">
+                  <ul className="list-disc space-y-1 rounded-xl bg-[#FCECE8] p-3 pl-6 text-xs text-[#A83E28] dark:bg-[#361C19] dark:text-[#F29582]">
                     {readinessSteps.map((s) => (
                       <li key={s}>{s}</li>
                     ))}
@@ -605,7 +607,7 @@ export default function NewBillPage() {
                 ) : null}
 
                 <div>
-                  <span className="block text-sm font-semibold text-[#1B2433]">
+                  <span className="block text-sm font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
                     Suggested family shares
                   </span>
                   <div className="mt-1.5 flex flex-wrap gap-2">
@@ -623,7 +625,10 @@ export default function NewBillPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="bill-note" className="block text-sm font-semibold text-[#1B2433]">
+                  <label
+                    htmlFor="bill-note"
+                    className="block text-sm font-semibold text-[#1B2433] dark:text-[#F3EFE6]"
+                  >
                     {m.newBill.step3.noteLabel}
                   </label>
                   <textarea
@@ -633,7 +638,7 @@ export default function NewBillPage() {
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder={m.newBill.step3.notePlaceholder}
-                    className="mt-1.5 w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2.5 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
+                    className="mt-1.5 w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2.5 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none dark:border-[#3A475E] dark:bg-[#121821] dark:text-[#F3EFE6]"
                   />
                 </div>
               </div>
@@ -651,23 +656,27 @@ export default function NewBillPage() {
 
           {step === 'share' ? (
             <section className="space-y-4">
-              <div className="rounded-[16px] border border-[#B6DEC6] bg-white p-5 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF6EE] px-3 py-1 text-xs font-semibold text-[#1E6B42]">
+              <div className="rounded-[16px] border border-[#B6DEC6] bg-white p-5 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)] dark:border-[#255B3F] dark:bg-[#1A2230]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF6EE] px-3 py-1 text-xs font-semibold text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]">
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   {m.newBill.share.badge}
                 </span>
 
-                <h1 className="font-heading mt-3 text-2xl font-semibold text-[#1B2433]">
+                <h1 className="font-heading mt-3 text-2xl font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
                   {m.newBill.share.title}
                 </h1>
-                <p className="mt-1 text-sm text-[#5B6472]">{m.newBill.share.subtitle}</p>
+                <p className="mt-1 text-sm text-[#5B6472] dark:text-[#A8B2C1]">
+                  {m.newBill.share.subtitle}
+                </p>
 
-                <div className="mt-4 rounded-xl border border-[#E5DDD0] bg-[#FAF6EF] p-3.5">
-                  <p className="text-xs font-semibold text-[#5B6472]">{merchantName}</p>
-                  <p className="tabular-nums mt-0.5 text-lg font-bold text-[#1B2433]">
+                <div className="mt-4 rounded-xl border border-[#E5DDD0] bg-[#FAF6EF] p-3.5 dark:border-[#2B3648] dark:bg-[#121821]">
+                  <p className="text-xs font-semibold text-[#5B6472] dark:text-[#A8B2C1]">
+                    {merchantName}
+                  </p>
+                  <p className="tabular-nums mt-0.5 text-lg font-bold text-[#1B2433] dark:text-[#F3EFE6]">
                     {formattedTotal}
                   </p>
-                  <p className="mt-2 break-all rounded-lg bg-white px-2.5 py-2 font-mono text-xs text-[#454E5B]">
+                  <p className="mt-2 break-all rounded-lg bg-white px-2.5 py-2 font-mono text-xs text-[#454E5B] dark:bg-[#1A2230] dark:text-[#D5DCE6]">
                     {shareUrl}
                   </p>
                 </div>

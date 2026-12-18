@@ -66,24 +66,26 @@ export function Sheet({ open, onClose, title, subtitle, children, className }: S
             exit={{ y: 32, opacity: 0 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
             className={cn(
-              'relative z-10 flex max-h-[90dvh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[20px] border border-[#E5DDD0] bg-[#FAF6EF] shadow-[0_-8px_32px_-4px_rgba(27,36,51,0.18)] sm:rounded-[20px]',
+              'relative z-10 flex max-h-[90dvh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[20px] border border-[#E5DDD0] bg-[#FAF6EF] shadow-[0_-8px_32px_-4px_rgba(27,36,51,0.18)] dark:border-[#2B3648] dark:bg-[#121821] sm:rounded-[20px]',
               className,
             )}
           >
             {/* Grabber handle */}
             <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
-              <span className="h-1 w-10 rounded-full bg-[#D4C9B8]" />
+              <span className="h-1 w-10 rounded-full bg-[#D4C9B8] dark:bg-[#3A475E]" />
             </div>
 
-            <div className="flex items-start justify-between gap-3 border-b border-[#E5DDD0] bg-white px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E5DDD0] bg-white px-5 py-4 dark:border-[#2B3648] dark:bg-[#1A2230]">
               <div>
                 <h2
                   id="sheet-title"
-                  className="font-heading text-lg font-semibold leading-snug text-[#1B2433]"
+                  className="font-heading text-lg font-semibold leading-snug text-[#1B2433] dark:text-[#F3EFE6]"
                 >
                   {title}
                 </h2>
-                {subtitle ? <p className="mt-0.5 text-xs text-[#5B6472]">{subtitle}</p> : null}
+                {subtitle ? (
+                  <p className="mt-0.5 text-xs text-[#5B6472] dark:text-[#A8B2C1]">{subtitle}</p>
+                ) : null}
               </div>
 
               <button
@@ -91,7 +93,7 @@ export function Sheet({ open, onClose, title, subtitle, children, className }: S
                 type="button"
                 onClick={onClose}
                 aria-label="Close sheet"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#5B6472] transition-colors hover:bg-[#F5EFE4] hover:text-[#1B2433] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C86] cursor-pointer"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#5B6472] transition-colors hover:bg-[#F5EFE4] hover:text-[#1B2433] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C86] dark:text-[#A8B2C1] dark:hover:bg-[#222B3B] dark:hover:text-[#F3EFE6] cursor-pointer"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>

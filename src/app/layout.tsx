@@ -31,10 +31,15 @@ export const viewport: Viewport = {
   themeColor: '#FAF6EF',
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{if(localStorage.getItem('korpuy_theme')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
-      <body className="min-h-screen bg-[#FAF6EF] text-[#1B2433] selection:bg-[#E6F4F5] selection:text-[#1B2433]">
+    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${inter.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen bg-[#FAF6EF] text-[#1B2433] selection:bg-[#E6F4F5] selection:text-[#1B2433] dark:bg-[#121821] dark:text-[#F3EFE6] dark:selection:bg-[#13353D] dark:selection:text-[#F3EFE6]">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

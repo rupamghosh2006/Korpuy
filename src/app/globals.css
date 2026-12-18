@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   color-scheme: light;
 
@@ -32,8 +34,50 @@
   --error-text: #A83E28;
   --error-soft: #FCECE8;
 
+  --bridge-stone-empty: #FFFFFF;
+  --bridge-stone-border: #C8BEB0;
+  --bridge-stone-filled-border: rgba(27, 36, 51, 0.22);
+  --bridge-abutment-fill: #E7DFD2;
+  --bridge-abutment-stroke: #CFC5B4;
+  --bridge-river: #0E7C86;
+
   --shadow-soft: 0 2px 10px -2px rgba(27, 36, 51, 0.06), 0 1px 3px 0 rgba(27, 36, 51, 0.04);
   --shadow-sheet: 0 -8px 32px -4px rgba(27, 36, 51, 0.14);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --bg-cream: #121821;
+  --surface-white: #1A2230;
+  --surface-tint: #222B3B;
+  --ink: #F3EFE6;
+  --muted-text: #A8B2C1;
+  --border-warm: #2B3648;
+  --border-strong: #3A475E;
+
+  --primary-teal: #45BFC9;
+  --primary-teal-hover: #2FA6B0;
+  --primary-teal-soft: #13353D;
+
+  --success-text: #7CE0A6;
+  --success-soft: #133324;
+
+  --warning-text: #F4C16B;
+  --warning-soft: #332512;
+
+  --error-text: #F29582;
+  --error-soft: #361C19;
+
+  --bridge-stone-empty: #222B3B;
+  --bridge-stone-border: #4A586E;
+  --bridge-stone-filled-border: rgba(255, 255, 255, 0.22);
+  --bridge-abutment-fill: #2A3446;
+  --bridge-abutment-stroke: #445269;
+  --bridge-river: #45BFC9;
+
+  --shadow-soft: 0 2px 12px -2px rgba(0, 0, 0, 0.35), 0 1px 3px 0 rgba(0, 0, 0, 0.25);
+  --shadow-sheet: 0 -8px 32px -4px rgba(0, 0, 0, 0.5);
 }
 
 @theme inline {
@@ -47,6 +91,7 @@ body {
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 h1, h2, h3, .font-heading {

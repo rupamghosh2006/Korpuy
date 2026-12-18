@@ -498,10 +498,12 @@ export function PaySheet({
         {previewState === 'offline' ? (
           <ErrorState kind="offline" onAction={() => setPreviewState('default')} />
         ) : bill.source !== 'live' ? (
-          <div className="space-y-4 rounded-[16px] border border-[#ECCD99] bg-[#FDF3E2] p-4">
+          <div className="space-y-4 rounded-[16px] border border-[#ECCD99] bg-[#FDF3E2] p-4 dark:border-[#5F441C] dark:bg-[#332512]">
             <div className="space-y-1.5">
-              <h3 className="text-sm font-bold text-[#1B2433]">{m.paySheet.mockPreviewNotice.title}</h3>
-              <p className="text-xs leading-relaxed text-[#454E5B]">
+              <h3 className="text-sm font-bold text-[#1B2433] dark:text-[#F3EFE6]">
+                {m.paySheet.mockPreviewNotice.title}
+              </h3>
+              <p className="text-xs leading-relaxed text-[#454E5B] dark:text-[#D5DCE6]">
                 {m.paySheet.mockPreviewNotice.description}
               </p>
             </div>
@@ -525,19 +527,19 @@ export function PaySheet({
             </div>
           </div>
         ) : stepperStage !== null && !showPaymentFailed ? (
-          <div className="space-y-4 rounded-[16px] border border-[#E5DDD0] bg-white p-5">
+          <div className="space-y-4 rounded-[16px] border border-[#E5DDD0] bg-white p-5 dark:border-[#2B3648] dark:bg-[#1A2230]">
             <StatusStepper currentStage={stepperStage} failedAtStage={failedStage} />
-            <p className="text-center text-xs text-[#5B6472]">
+            <p className="text-center text-xs text-[#5B6472] dark:text-[#A8B2C1]">
               Executing real Stellar Testnet &amp; Fystack MPC settlement…
             </p>
           </div>
         ) : (
           <>
             {/* 1. Zero-Extension Instant Testnet Account OR Freighter */}
-            <section className="space-y-3 rounded-[16px] border border-[#E5DDD0] bg-white p-4">
+            <section className="space-y-3 rounded-[16px] border border-[#E5DDD0] bg-white p-4 dark:border-[#2B3648] dark:bg-[#1A2230]">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F5] text-[#0E7C86]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F5] text-[#0E7C86] dark:bg-[#13353D] dark:text-[#45BFC9]">
                     {signerKind === 'instant' && passkeyProtected ? (
                       <Fingerprint className="h-4 w-4" aria-hidden="true" />
                     ) : (
@@ -545,14 +547,14 @@ export function PaySheet({
                     )}
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-[#1B2433]">
+                    <h3 className="text-sm font-bold text-[#1B2433] dark:text-[#F3EFE6]">
                       {walletAddr
                         ? signerKind === 'instant'
                           ? 'Instant Testnet account ready'
                           : 'Freighter Testnet connected'
                         : '1. Choose how to pay (Testnet)'}
                     </h3>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#5B6472]">
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#5B6472] dark:text-[#A8B2C1]">
                       {walletAddr
                         ? 'Your share settles on Stellar Testnet via Fystack MPC custody.'
                         : 'No browser extension? Create a funded 25 USDC Testnet account in one tap.'}
@@ -603,15 +605,15 @@ export function PaySheet({
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF6EF] px-3 py-2 text-xs">
-                    <span className="font-mono text-[#1B2433]">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF6EF] px-3 py-2 text-xs dark:bg-[#121821]">
+                    <span className="font-mono text-[#1B2433] dark:text-[#F3EFE6]">
                       {walletAddr.slice(0, 8)}...{walletAddr.slice(-8)}
                     </span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => refreshWalletCheck(walletAddr, usdcFormatted)}
-                        className="inline-flex min-h-[32px] items-center gap-1 font-semibold text-[#0E7C86] hover:underline cursor-pointer"
+                        className="inline-flex min-h-[32px] items-center gap-1 font-semibold text-[#0E7C86] hover:underline dark:text-[#45BFC9] cursor-pointer"
                       >
                         <RefreshCw className="h-3 w-3" aria-hidden="true" />
                         <span>{checkingWallet ? 'Checking...' : 'Refresh'}</span>
@@ -625,7 +627,7 @@ export function PaySheet({
                           setReadiness(null);
                           setReservation(null);
                         }}
-                        className="min-h-[32px] text-xs font-medium text-[#5B6472] hover:text-[#1B2433] cursor-pointer"
+                        className="min-h-[32px] text-xs font-medium text-[#5B6472] hover:text-[#1B2433] dark:text-[#A8B2C1] dark:hover:text-[#F3EFE6] cursor-pointer"
                       >
                         Switch
                       </button>
@@ -633,7 +635,7 @@ export function PaySheet({
                   </div>
 
                   {!networkOk ? (
-                    <p className="rounded-xl border border-[#EABFB5] bg-[#FCECE8] p-3 text-xs font-medium text-[#A83E28]">
+                    <p className="rounded-xl border border-[#EABFB5] bg-[#FCECE8] p-3 text-xs font-medium text-[#A83E28] dark:border-[#6A322B] dark:bg-[#361C19] dark:text-[#F29582]">
                       Freighter is NOT on Stellar Testnet. Open Freighter Settings → Network →
                       select Testnet, then reconnect.
                     </p>
@@ -641,8 +643,8 @@ export function PaySheet({
                     <div
                       className={`rounded-xl border p-3 text-xs ${
                         readiness.isReady
-                          ? 'border-[#B6DEC6] bg-[#EAF6EE] text-[#1E6B42]'
-                          : 'border-[#ECCD99] bg-[#FDF3E2] text-[#7A4E0D]'
+                          ? 'border-[#B6DEC6] bg-[#EAF6EE] text-[#1E6B42] dark:border-[#255B3F] dark:bg-[#133324] dark:text-[#7CE0A6]'
+                          : 'border-[#ECCD99] bg-[#FDF3E2] text-[#7A4E0D] dark:border-[#5F441C] dark:bg-[#332512] dark:text-[#F4C16B]'
                       }`}
                     >
                       <p className="font-semibold">
@@ -667,7 +669,7 @@ export function PaySheet({
               <div>
                 <label
                   htmlFor="pay-name-live"
-                  className="block text-xs font-semibold text-[#1B2433]"
+                  className="block text-xs font-semibold text-[#1B2433] dark:text-[#F3EFE6]"
                 >
                   {m.paySheet.stepEmail.nameLabel}
                 </label>
@@ -678,23 +680,23 @@ export function PaySheet({
                   value={payerName}
                   onChange={(e) => setPayerName(e.target.value)}
                   placeholder={m.paySheet.stepEmail.namePlaceholder}
-                  className="mt-1 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
+                  className="mt-1 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none dark:border-[#3A475E] dark:bg-[#121821] dark:text-[#F3EFE6] dark:focus:border-[#45BFC9]"
                 />
               </div>
             </section>
 
             {/* 2. Custodial settlement security note */}
-            <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-4">
+            <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-4 dark:border-[#2B3648] dark:bg-[#1A2230]">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF6EE] text-[#1E6B42]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF6EE] text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]">
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-[#1B2433]">
+                    <h3 className="text-sm font-bold text-[#1B2433] dark:text-[#F3EFE6]">
                       {m.paySheet.stepIdentity.title}
                     </h3>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#5B6472]">
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#5B6472] dark:text-[#A8B2C1]">
                       {m.paySheet.stepIdentity.description}
                     </p>
                   </div>
@@ -752,7 +754,7 @@ export function PaySheet({
             ) : null}
 
             {/* 3. Amount, Live Reflector SEP-40 Rate Verification, Countdown & Approve */}
-            <section className="space-y-3.5 rounded-[16px] border border-[#E5DDD0] bg-white p-4">
+            <section className="space-y-3.5 rounded-[16px] border border-[#E5DDD0] bg-white p-4 dark:border-[#2B3648] dark:bg-[#1A2230]">
               <AmountInput
                 id="pay-share-amount"
                 label={formatMessage(m.paySheet.stepAmount.label, { currency: bill.currency })}
@@ -766,12 +768,12 @@ export function PaySheet({
                 errorText={amountValidationError}
               />
 
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#FAF6EF] p-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#FAF6EF] p-3 dark:bg-[#121821]">
                 <div className="space-y-1 text-xs">
-                  <p className="tabular-nums font-medium text-[#1B2433]">
+                  <p className="tabular-nums font-medium text-[#1B2433] dark:text-[#F3EFE6]">
                     {formatMessage(m.paySheet.stepAmount.feeLine, { fee: '0.00' })}
                   </p>
-                  <p className="tabular-nums text-[#5B6472]">
+                  <p className="tabular-nums text-[#5B6472] dark:text-[#A8B2C1]">
                     {formatMessage(m.paySheet.stepAmount.rateLine, {
                       rate: rateFormatted,
                       currency: bill.currency,
@@ -780,23 +782,23 @@ export function PaySheet({
 
                   {reflectorRates ? (
                     <div className="pt-0.5 space-y-0.5">
-                      <span className="inline-flex items-center rounded-full bg-[#EAF6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B42]">
+                      <span className="inline-flex items-center rounded-full bg-[#EAF6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]">
                         Reflector SEP-40: 1 USDC = ${reflectorRates.usdcPriceUsd.toFixed(4)} (
                         {reflectorRates.usdcSpreadPct}% spread)
                       </span>
-                      <p className="font-mono text-[10px] text-[#5B6472]">
+                      <p className="font-mono text-[10px] text-[#5B6472] dark:text-[#A8B2C1]">
                         Oracle {reflectorRates.contractId.slice(0, 6)}...
                         {reflectorRates.contractId.slice(-4)} · XLM ${reflectorRates.xlmPriceUsd.toFixed(4)}
                       </p>
                     </div>
                   ) : (
-                    <span className="mt-1 inline-flex items-center rounded-full bg-[#EAF6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B42]">
+                    <span className="mt-1 inline-flex items-center rounded-full bg-[#EAF6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]">
                       {m.paySheet.stepAmount.rateBadge}
                     </span>
                   )}
 
                   {reservation ? (
-                    <p className="font-mono text-[11px] text-[#0E7C86]">
+                    <p className="font-mono text-[11px] text-[#0E7C86] dark:text-[#45BFC9]">
                       Vault memo: {reservation.memo}
                     </p>
                   ) : null}
@@ -808,7 +810,7 @@ export function PaySheet({
               </div>
 
               {runtimeError && failedStage === null ? (
-                <p role="alert" className="text-xs font-medium text-[#A83E28]">
+                <p role="alert" className="text-xs font-medium text-[#A83E28] dark:text-[#F29582]">
                   {runtimeError}
                 </p>
               ) : null}

@@ -104,8 +104,8 @@ export function ErrorState({
       className={cn(
         'rounded-[16px] border p-4',
         isWarning
-          ? 'border-[#ECCD99] bg-[#FDF3E2] text-[#7A4E0D]'
-          : 'border-[#EABFB5] bg-[#FCECE8] text-[#A83E28]',
+          ? 'border-[#ECCD99] bg-[#FDF3E2] text-[#7A4E0D] dark:border-[#5F441C] dark:bg-[#332512] dark:text-[#F4C16B]'
+          : 'border-[#EABFB5] bg-[#FCECE8] text-[#A83E28] dark:border-[#6A322B] dark:bg-[#361C19] dark:text-[#F29582]',
         className,
       )}
     >
@@ -113,14 +113,18 @@ export function ErrorState({
         <div
           className={cn(
             'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-            isWarning ? 'bg-[#F2A93B]/25 text-[#7A4E0D]' : 'bg-[#C8553D]/15 text-[#A83E28]',
+            isWarning
+              ? 'bg-[#F2A93B]/25 text-[#7A4E0D] dark:bg-[#F2A93B]/20 dark:text-[#F4C16B]'
+              : 'bg-[#C8553D]/15 text-[#A83E28] dark:bg-[#C8553D]/25 dark:text-[#F29582]',
           )}
         >
           <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-bold text-[#1B2433]">{customTitle ?? spec.title}</h3>
-          <p className="mt-1 text-sm leading-relaxed text-[#454E5B]">
+          <h3 className="text-sm font-bold text-[#1B2433] dark:text-[#F3EFE6]">
+            {customTitle ?? spec.title}
+          </h3>
+          <p className="mt-1 text-sm leading-relaxed text-[#454E5B] dark:text-[#D5DCE6]">
             {customMessage ?? spec.message}
           </p>
         </div>

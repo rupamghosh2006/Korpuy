@@ -35,8 +35,8 @@ export function Toast({
             className={cn(
               'pointer-events-auto flex w-full max-w-[390px] items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-md',
               toast.tone === 'info'
-                ? 'border-[#D4C9B8] bg-white text-[#1B2433]'
-                : 'border-[#B6DEC6] bg-[#1B2433] text-white',
+                ? 'border-[#D4C9B8] bg-white text-[#1B2433] dark:border-[#3A475E] dark:bg-[#1A2230] dark:text-[#F3EFE6]'
+                : 'border-[#B6DEC6] bg-[#1B2433] text-white dark:border-[#255B3F] dark:bg-[#133324] dark:text-[#F3EFE6]',
             )}
           >
             <div className="flex items-center gap-2.5">

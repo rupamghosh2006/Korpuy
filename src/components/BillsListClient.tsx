@@ -31,7 +31,9 @@ function BillListSection({
 
   return (
     <div className="space-y-2.5">
-      <h2 className="text-xs font-bold uppercase tracking-wider text-[#5B6472]">{heading}</h2>
+      <h2 className="text-xs font-bold uppercase tracking-wider text-[#5B6472] dark:text-[#A8B2C1]">
+        {heading}
+      </h2>
       <ul className="space-y-3">
         {items.map((bill) => {
           const paid = bill.shares.reduce((sum, s) => sum + s.amount, 0);
@@ -43,12 +45,12 @@ function BillListSection({
             <li key={bill.slug}>
               <Link
                 href={`/b/${encodeURIComponent(bill.slug)}`}
-                className="block rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.05)] transition-colors hover:border-[#0E7C86]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C86]"
+                className="block rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.05)] transition-colors hover:border-[#0E7C86]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C86] dark:border-[#2B3648] dark:bg-[#1A2230] dark:hover:border-[#45BFC9]/60"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="truncate text-[15px] font-semibold text-[#1B2433]">
+                      <p className="truncate text-[15px] font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
                         {bill.title}
                       </p>
                       <Chip
@@ -58,7 +60,7 @@ function BillListSection({
                         {bill.source === 'live' ? m.bills.liveBadge : 'UI preview'}
                       </Chip>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-[#5B6472]">
+                    <p className="mt-0.5 truncate text-xs text-[#5B6472] dark:text-[#A8B2C1]">
                       {bill.merchantName} · {bill.merchantCity}
                     </p>
                   </div>
@@ -78,10 +80,10 @@ function BillListSection({
                 </div>
 
                 <div className="mt-2.5 flex items-center justify-between text-xs">
-                  <span className="tabular-nums font-semibold text-[#1B2433]">
+                  <span className="tabular-nums font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
                     {formatMessage(m.bills.paidOf, { paid: paidFmt, total: totalFmt })}
                   </span>
-                  <span className="text-[#5B6472]">
+                  <span className="text-[#5B6472] dark:text-[#A8B2C1]">
                     {bill.shares.length === 0
                       ? m.bills.contributorsZero
                       : bill.shares.length === 1
@@ -114,10 +116,10 @@ export function BillsListClient({ liveBills }: { liveBills: BillViewModel[] }) {
       <div className="space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="font-heading text-2xl font-semibold text-[#1B2433]">
+            <h1 className="font-heading text-2xl font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
               {m.bills.title}
             </h1>
-            <p className="mt-0.5 text-sm text-[#5B6472]">{m.bills.subtitle}</p>
+            <p className="mt-0.5 text-sm text-[#5B6472] dark:text-[#A8B2C1]">{m.bills.subtitle}</p>
           </div>
           <Link href="/new" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
             <Plus className="h-4 w-4" aria-hidden="true" />

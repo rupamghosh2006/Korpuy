@@ -11,10 +11,10 @@ export interface BannerProps {
 export function Banner({ message, tone = 'testnet', className }: BannerProps) {
   const styles =
     tone === 'offline'
-      ? 'border-b border-[#EABFB5] bg-[#FCECE8] text-[#A83E28]'
+      ? 'border-b border-[#EABFB5] bg-[#FCECE8] text-[#A83E28] dark:border-[#6A322B] dark:bg-[#361C19] dark:text-[#F29582]'
       : tone === 'warning'
-        ? 'border-b border-[#ECCD99] bg-[#FDF3E2] text-[#7A4E0D]'
-        : 'border-b border-[#E5DDD0] bg-[#F5EFE4] text-[#4A5361]';
+        ? 'border-b border-[#ECCD99] bg-[#FDF3E2] text-[#7A4E0D] dark:border-[#5F441C] dark:bg-[#332512] dark:text-[#F4C16B]'
+        : 'border-b border-[#E5DDD0] bg-[#F5EFE4] text-[#4A5361] dark:border-[#2B3648] dark:bg-[#171F2C] dark:text-[#A8B2C1]';
 
   return (
     <div
@@ -25,7 +25,10 @@ export function Banner({ message, tone = 'testnet', className }: BannerProps) {
         {tone === 'offline' ? (
           <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         ) : (
-          <FlaskConical className="h-3.5 w-3.5 shrink-0 text-[#0E7C86]" aria-hidden="true" />
+          <FlaskConical
+            className="h-3.5 w-3.5 shrink-0 text-[#0E7C86] dark:text-[#45BFC9]"
+            aria-hidden="true"
+          />
         )}
         <span>{message}</span>
       </div>

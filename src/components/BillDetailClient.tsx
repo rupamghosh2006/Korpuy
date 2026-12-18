@@ -152,18 +152,18 @@ export function BillDetailClient({
           ) : null}
 
           {effectiveBill.source === 'mock' ? (
-            <div className="flex items-center justify-between gap-2 rounded-[14px] border border-[#ECCD99] bg-[#FDF3E2] px-3.5 py-2.5 text-xs text-[#7A4E0D]">
+            <div className="flex items-center justify-between gap-2 rounded-[14px] border border-[#ECCD99] bg-[#FDF3E2] px-3.5 py-2.5 text-xs text-[#7A4E0D] dark:border-[#5F441C] dark:bg-[#332512] dark:text-[#F4C16B]">
               <span>Static VND bridge design preview</span>
               <Link
                 href="/b/hanoi-vietqr"
-                className="inline-flex shrink-0 items-center gap-1 font-bold text-[#0E7C86] underline underline-offset-2"
+                className="inline-flex shrink-0 items-center gap-1 font-bold text-[#0E7C86] underline underline-offset-2 dark:text-[#45BFC9]"
               >
                 <span>Open live VietQR bill</span>
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </Link>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 rounded-[14px] border border-[#BDE0E4] bg-[#E6F4F5] px-3.5 py-2 text-xs font-semibold text-[#0A5A62]">
+            <div className="flex items-center justify-between gap-2 rounded-[14px] border border-[#BDE0E4] bg-[#E6F4F5] px-3.5 py-2 text-xs font-semibold text-[#0A5A62] dark:border-[#1F5E66] dark:bg-[#13353D] dark:text-[#6ED6DF]">
               <span className="inline-flex items-center gap-1.5">
                 <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Live on Stellar Testnet + Fystack MPC</span>
@@ -182,37 +182,46 @@ export function BillDetailClient({
           />
 
           {/* Signature BridgeProgress + Amount Left + Quick Picks + Primary CTA */}
-          <section className="space-y-4 rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
+          <section className="space-y-4 rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)] dark:border-[#2B3648] dark:bg-[#1A2230]">
             <BridgeProgress
               total={effectiveBill.totalAmount}
               shares={effectiveBill.shares}
               currency={effectiveBill.currency}
             />
 
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#FAF6EF] px-3.5 py-3">
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#FAF6EF] px-3.5 py-3 dark:bg-[#121821]">
               <div>
-                <p className="text-xs font-medium text-[#5B6472]">{m.bill.amountLeft}</p>
-                <p className="tabular-nums mt-0.5 text-xl font-bold text-[#0E7C86]">
+                <p className="text-xs font-medium text-[#5B6472] dark:text-[#A8B2C1]">
+                  {m.bill.amountLeft}
+                </p>
+                <p className="tabular-nums mt-0.5 text-xl font-bold text-[#0E7C86] dark:text-[#45BFC9]">
                   {formatCurrencyAmount(remaining, effectiveBill.currency)}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs font-medium text-[#5B6472]">{m.bill.totalBill}</p>
-                <p className="tabular-nums mt-0.5 text-xl font-bold text-[#1B2433]">
+                <p className="text-xs font-medium text-[#5B6472] dark:text-[#A8B2C1]">
+                  {m.bill.totalBill}
+                </p>
+                <p className="tabular-nums mt-0.5 text-xl font-bold text-[#1B2433] dark:text-[#F3EFE6]">
                   {formatCurrencyAmount(effectiveBill.totalAmount, effectiveBill.currency)}
                 </p>
               </div>
             </div>
 
             {isComplete ? (
-              <div className="flex items-start gap-2.5 rounded-xl border border-[#B6DEC6] bg-[#EAF6EE] p-3.5 text-sm font-medium text-[#1E6B42]">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2E8B57]" aria-hidden="true" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#B6DEC6] bg-[#EAF6EE] p-3.5 text-sm font-medium text-[#1E6B42] dark:border-[#255B3F] dark:bg-[#133324] dark:text-[#7CE0A6]">
+                <CheckCircle2
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[#2E8B57] dark:text-[#6CD49B]"
+                  aria-hidden="true"
+                />
                 <span>{m.bill.fullyPaidBanner}</span>
               </div>
             ) : (
               <>
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-[#5B6472]">{m.bill.chooseShare}</p>
+                  <p className="text-xs font-semibold text-[#5B6472] dark:text-[#A8B2C1]">
+                    {m.bill.chooseShare}
+                  </p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <Chip
                       interactive
@@ -264,7 +273,7 @@ export function BillDetailClient({
             )}
 
             {/* Quick share actions */}
-            <div className="grid grid-cols-2 gap-2 border-t border-[#E5DDD0] pt-3">
+            <div className="grid grid-cols-2 gap-2 border-t border-[#E5DDD0] pt-3 dark:border-[#2B3648]">
               <Button
                 variant="outline"
                 size="sm"
@@ -290,8 +299,8 @@ export function BillDetailClient({
           </section>
 
           {/* List of payers */}
-          <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
-            <h2 className="font-heading text-lg font-semibold text-[#1B2433]">
+          <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)] dark:border-[#2B3648] dark:bg-[#1A2230]">
+            <h2 className="font-heading text-lg font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
               {m.bill.payersHeading}
             </h2>
 
@@ -302,7 +311,7 @@ export function BillDetailClient({
                 description={m.bill.payersEmptyBody}
               />
             ) : (
-              <ul className="mt-2 divide-y divide-[#EFE8DB]">
+              <ul className="mt-2 divide-y divide-[#EFE8DB] dark:divide-[#2B3648]">
                 {effectiveBill.shares.map((share) => (
                   <PayerRow
                     key={share.id}

@@ -36,7 +36,7 @@ export function CountdownRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#E5DDD0"
+          stroke="var(--border-warm, #E5DDD0)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -55,7 +55,11 @@ export function CountdownRing({
       <span
         className={cn(
           'tabular-nums absolute text-[11px] font-bold',
-          clamped === 0 ? 'text-[#A83E28]' : isLow ? 'text-[#7A4E0D]' : 'text-[#1B2433]',
+          clamped === 0
+            ? 'text-[#A83E28] dark:text-[#F29582]'
+            : isLow
+              ? 'text-[#7A4E0D] dark:text-[#F4C16B]'
+              : 'text-[#1B2433] dark:text-[#F3EFE6]',
         )}
       >
         {clamped}s
