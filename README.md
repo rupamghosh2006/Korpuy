@@ -1,5 +1,7 @@
 # Korpuy
 
+[![CI & Live Verification](https://github.com/rupamghosh2006/Korpuy/actions/workflows/ci.yml/badge.svg)](https://github.com/rupamghosh2006/Korpuy/actions/workflows/ci.yml)
+
 **Every share builds the bridge home.**
 
 Korpuy is a calm, mobile-first web app where relatives abroad split and settle one bill back home together in Circle Testnet USDC on Stellar. Someone at home scans a clinic or school QR code and shares a link on WhatsApp; relatives open the link, see live bridge progress, reserve a share under a database lock, and settle transparently on Stellar Testnet.
