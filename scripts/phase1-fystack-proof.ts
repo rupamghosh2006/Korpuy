@@ -31,9 +31,97 @@ function logWalletSetupFailure(label: string, missingItems: string[], fixSteps: 
   for (const step of fixSteps) console.error(`  - Fix: ${step}`);
 }
 
+function readCliFlag(flag: string): string | undefined {
+  const eqPrefix = `--${flag}=`;
+  for (let i = 2; i < process.argv.length; i += 1) {
+    const arg = process.argv[i] ?? '';
+    if (arg.startsWith(eqPrefix)) {
+      return arg.slice(eqPrefix.length).trim() || undefined;
+    }
+    if (arg === `--${flag}` && i + 1 < process.argv.length) {
+      return (process.argv[i + 1] ?? '').trim() || undefined;
+    }
+  }
+  return undefined;
+}
+
+async function pollWithdrawalStatus(params: {
+  fystack: FystackClient;
+  walletId: string;
+  withdrawalId: string;
+  depositTxHash?: string | undefined;
+}): Promise<void> {
+  const { fystack, walletId, withdrawalId, depositTxHash } = params;
+  console.log('\n[Step 9] Polling withdrawal execution status...');
+  let latestWithdrawal: Awaited<ReturnType<FystackClient['getWithdrawalStatus']>> | undefined;
+  let pendingApprovalChecks = 0;
+
+  for (let attempt = 1; attempt <= 24; attempt += 1) {
+    latestWithdrawal = await fystack.getWithdrawalStatus(walletId, withdrawalId);
+    const txHash = latestWithdrawal.transaction?.tx_hash ?? latestWithdrawal.transaction?.hash;
+    console.log(
+      `  [Poll ${attempt}/24] status=${latestWithdrawal.status}${txHash ? ` tx=${txHash}` : ''}`,
+    );
+
+    if (latestWithdrawal.status === 'SUCCESS') {
+      console.log('\n=== Phase 1 COMPLETE ===');
+      if (depositTxHash) {
+        console.log(`Deposit Tx:    ${stellarExpertTestnetTxUrl(depositTxHash)}`);
+      }
+      if (txHash) {
+        console.log(`Payout Tx:     ${stellarExpertTestnetTxUrl(txHash)}`);
+      }
+      console.log(`Fystack Wallet:${walletId}`);
+      console.log(`Withdrawal ID: ${latestWithdrawal.id}`);
+      return;
+    }
+
+    if (['FAILED', 'CANCELLED', 'REJECTED', 'DENIED_BY_POLICY'].includes(latestWithdrawal.status)) {
+      throw new Error(
+        `Withdrawal ended in status "${latestWithdrawal.status}": ${latestWithdrawal.error_reason ?? 'no error_reason returned'}`,
+      );
+    }
+
+    if (latestWithdrawal.status === 'PENDING_APPROVAL') {
+      pendingApprovalChecks += 1;
+      if (pendingApprovalChecks >= 5) {
+        console.log('\n[Action Required] Withdrawal is awaiting workspace approval in Fystack Sandbox:');
+        console.log(`  Withdrawal ID: ${latestWithdrawal.id}`);
+        console.log(`  Wallet ID:     ${walletId}`);
+        console.log('  1. Open https://enterprise-sandbox.fystack.io/ -> Approvals -> Withdrawals');
+        console.log('  2. Approve the withdrawal (or adjust your workspace auto-approval limit / policy).');
+        console.log(
+          `  3. Re-check status: npm run phase1:proof -- --wallet ${walletId} --withdrawal ${latestWithdrawal.id}`,
+        );
+        return;
+      }
+    }
+
+    await sleep(3_000);
+  }
+
+  console.log(
+    `\n[Still Processing] Withdrawal ${latestWithdrawal?.id ?? withdrawalId} is still "${latestWithdrawal?.status ?? 'unknown'}". Check again with:\n  npm run phase1:proof -- --wallet ${walletId} --withdrawal ${latestWithdrawal?.id ?? withdrawalId}`,
+  );
+}
+
 async function main(): Promise<void> {
   const cfg = loadFystackServerConfig(process.env);
   const fystack = new FystackClient(cfg);
+
+  const pollOnlyWithdrawalId = readCliFlag('withdrawal') ?? (process.env.FYSTACK_WITHDRAWAL_ID ?? '').trim();
+  const flagWalletId = readCliFlag('wallet') ?? (process.env.FYSTACK_WALLET_ID ?? '').trim();
+  if (pollOnlyWithdrawalId) {
+    if (!flagWalletId) {
+      throw new Error('Pass --wallet <walletId> or set FYSTACK_WALLET_ID when polling --withdrawal');
+    }
+    await pollWithdrawalStatus({
+      fystack,
+      walletId: flagWalletId,
+      withdrawalId: pollOnlyWithdrawalId,
+    });
+    return;
+  }
 
   const payerSecret = (process.env.STELLAR_TESTNET_SECRET_KEY ?? '').trim();
   if (!payerSecret) {
@@ -246,16 +334,8 @@ async function main(): Promise<void> {
   );
   console.log(`[Stellar] Deposit Explorer: ${stellarExpertTestnetTxUrl(depositSubmitted.hash)}`);
 
-  // Step 7: Rescan & wait for Fystack available balance / deposit confirmation
+  // Step 7: Wait for Fystack Sandbox to index deposit & credit available balance
   console.log('\n[Step 7] Waiting for Fystack Sandbox to index deposit & credit available balance...');
-  try {
-    await fystack.rescanTransaction(depositSubmitted.hash, ids.networkId);
-    console.log('[Fystack] Triggered /networks/rescan-transaction for deposit hash.');
-  } catch (err) {
-    console.log(
-      `[Fystack] Rescan note: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  }
 
   let depositCredited = false;
   for (let attempt = 1; attempt <= 20; attempt += 1) {
@@ -311,56 +391,17 @@ async function main(): Promise<void> {
     idempotencyKey,
   });
 
-  let latestWithdrawal = withdrawalResult.withdrawal;
+  const latestWithdrawal = withdrawalResult.withdrawal;
   console.log(
     `[Fystack] Withdrawal requested: id=${latestWithdrawal.id}, status=${latestWithdrawal.status}, auto_approved=${withdrawalResult.autoApproved}, bypass_policy=${withdrawalResult.approvalBypassedByPolicy}`,
   );
 
-  // Step 9: Poll withdrawal until terminal state or approval wait limit
-  console.log('\n[Step 9] Polling withdrawal execution status...');
-  let pendingApprovalChecks = 0;
-  for (let attempt = 1; attempt <= 24; attempt += 1) {
-    latestWithdrawal = await fystack.getWithdrawalStatus(walletId, latestWithdrawal.id);
-    const txHash = latestWithdrawal.transaction?.tx_hash ?? latestWithdrawal.transaction?.hash;
-    console.log(
-      `  [Poll ${attempt}/24] status=${latestWithdrawal.status}${txHash ? ` tx=${txHash}` : ''}`,
-    );
-
-    if (latestWithdrawal.status === 'SUCCESS') {
-      console.log('\n=== Phase 1 COMPLETE ===');
-      console.log(`Deposit Tx:    ${stellarExpertTestnetTxUrl(depositSubmitted.hash)}`);
-      if (txHash) {
-        console.log(`Payout Tx:     ${stellarExpertTestnetTxUrl(txHash)}`);
-      }
-      console.log(`Fystack Wallet:${walletId}`);
-      console.log(`Withdrawal ID: ${latestWithdrawal.id}`);
-      return;
-    }
-
-    if (['FAILED', 'CANCELLED', 'REJECTED', 'DENIED_BY_POLICY'].includes(latestWithdrawal.status)) {
-      throw new Error(
-        `Withdrawal ended in status "${latestWithdrawal.status}": ${latestWithdrawal.error_reason ?? 'no error_reason returned'}`,
-      );
-    }
-
-    if (latestWithdrawal.status === 'PENDING_APPROVAL') {
-      pendingApprovalChecks += 1;
-      if (pendingApprovalChecks >= 5) {
-        console.log('\n[Action Required] Withdrawal is awaiting workspace approval in Fystack Sandbox:');
-        console.log(`  Withdrawal ID: ${latestWithdrawal.id}`);
-        console.log(`  Wallet ID:     ${walletId}`);
-        console.log('  1. Open https://enterprise-sandbox.fystack.io/ -> Approvals -> Withdrawals');
-        console.log('  2. Approve the withdrawal (or adjust your workspace auto-approval limit / policy for automation).');
-        return;
-      }
-    }
-
-    await sleep(3_000);
-  }
-
-  console.log(
-    `\n[Still Processing] Withdrawal ${latestWithdrawal.id} is still "${latestWithdrawal.status}". Check it in https://enterprise-sandbox.fystack.io/.`,
-  );
+  await pollWithdrawalStatus({
+    fystack,
+    walletId,
+    withdrawalId: latestWithdrawal.id,
+    depositTxHash: depositSubmitted.hash,
+  });
 }
 
 main().catch((err) => {

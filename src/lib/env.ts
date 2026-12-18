@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Networks } from '@stellar/stellar-sdk';
 import { z } from 'zod';
 
@@ -121,7 +123,9 @@ export interface GaianServerConfig {
 /**
  * Loads and validates server-side Gaian + Stellar Testnet configuration.
  */
-export function loadGaianServerConfig(rawEnv: NodeJS.ProcessEnv = process.env): GaianServerConfig {
+export function loadGaianServerConfig(
+  rawEnv: Record<string, string | undefined> = process.env,
+): GaianServerConfig {
   const parsed = gaianServerEnvSchema.safeParse(rawEnv);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
@@ -146,7 +150,9 @@ export function loadGaianServerConfig(rawEnv: NodeJS.ProcessEnv = process.env): 
 
 const fystackServerEnvSchema = z.object({
   FYSTACK_API_KEY: z.string().trim().min(1, 'FYSTACK_API_KEY is required in .env.local'),
-  FYSTACK_API_SECRET: z.string().trim().min(1, 'FYSTACK_API_SECRET is required in .env.local'),
+  FYSTACK_API_SECRET: z.string().trim().optional(),
+  FYSTACK_PRIVATE_KEY: z.string().trim().optional(),
+  FYSTACK_PRIVATE_KEY_PATH: z.string().trim().optional(),
   FYSTACK_WORKSPACE_ID: z.string().trim().min(1, 'FYSTACK_WORKSPACE_ID is required in .env.local'),
   FYSTACK_ENV: z.string().trim().optional(),
   FYSTACK_BASE_URL: z.string().trim().optional(),
@@ -157,7 +163,8 @@ const fystackServerEnvSchema = z.object({
 
 export interface FystackServerConfig {
   readonly apiKey: string;
-  readonly apiSecret: string;
+  readonly apiSecret?: string | undefined;
+  readonly privateKeyPem?: string | undefined;
   readonly workspaceId: string;
   readonly fystackBaseUrl: typeof FYSTACK_SANDBOX_BASE_URL;
   readonly fystackApiV1Url: typeof FYSTACK_SANDBOX_API_V1_URL;
@@ -166,16 +173,50 @@ export interface FystackServerConfig {
   readonly networkPassphrase: typeof Networks.TESTNET;
 }
 
+function resolvePrivateKeyPem(
+  inlineKey: string | undefined,
+  keyPath: string | undefined,
+): string | undefined {
+  if (inlineKey) {
+    return inlineKey.replace(/\\n/g, '\n');
+  }
+  if (keyPath) {
+    const resolved = path.resolve(process.cwd(), keyPath);
+    if (!fs.existsSync(resolved)) {
+      throw new Error(`FYSTACK_PRIVATE_KEY_PATH file not found: "${resolved}"`);
+    }
+    const content = fs.readFileSync(resolved, 'utf8').trim();
+    if (!content) {
+      throw new Error(`FYSTACK_PRIVATE_KEY_PATH file is empty: "${resolved}"`);
+    }
+    return content;
+  }
+  return undefined;
+}
+
 /**
  * Loads and validates server-side Fystack Sandbox + Stellar Testnet configuration.
+ * Supports both Client Key Pair (Ed25519 via FYSTACK_PRIVATE_KEY / FYSTACK_PRIVATE_KEY_PATH)
+ * and Server Secret (HMAC-SHA256 via FYSTACK_API_SECRET).
  */
 export function loadFystackServerConfig(
-  rawEnv: NodeJS.ProcessEnv = process.env,
+  rawEnv: Record<string, string | undefined> = process.env,
 ): FystackServerConfig {
   const parsed = fystackServerEnvSchema.safeParse(rawEnv);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Invalid Fystack server environment configuration: ${issues}`);
+  }
+
+  const privateKeyPem = resolvePrivateKeyPem(
+    parsed.data.FYSTACK_PRIVATE_KEY,
+    parsed.data.FYSTACK_PRIVATE_KEY_PATH,
+  );
+  const apiSecret = parsed.data.FYSTACK_API_SECRET || undefined;
+  if (!privateKeyPem && !apiSecret) {
+    throw new Error(
+      'Invalid Fystack server environment configuration: provide either FYSTACK_PRIVATE_KEY / FYSTACK_PRIVATE_KEY_PATH (Client Key Pair) or FYSTACK_API_SECRET (Server Secret)',
+    );
   }
 
   assertSandboxAndTestnetOnly({
@@ -188,7 +229,8 @@ export function loadFystackServerConfig(
 
   return {
     apiKey: parsed.data.FYSTACK_API_KEY,
-    apiSecret: parsed.data.FYSTACK_API_SECRET,
+    ...(apiSecret ? { apiSecret } : {}),
+    ...(privateKeyPem ? { privateKeyPem } : {}),
     workspaceId: parsed.data.FYSTACK_WORKSPACE_ID,
     fystackBaseUrl: FYSTACK_SANDBOX_BASE_URL,
     fystackApiV1Url: FYSTACK_SANDBOX_API_V1_URL,

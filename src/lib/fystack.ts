@@ -182,6 +182,23 @@ export function signFystackHmac(params: {
   return Buffer.from(hexDigest, 'utf8').toString('base64');
 }
 
+/**
+ * Computes `ACCESS-SIGN = base64(Ed25519_Sign(privateKeyPem, canonicalString))`
+ * for Fystack Client Key Pair authentication.
+ */
+export function signFystackEd25519(params: {
+  privateKeyPem: string;
+  method: string;
+  path: string;
+  timestamp: string;
+  body: string;
+}): string {
+  const canonical = buildFystackCanonicalString(params);
+  const privateKey = crypto.createPrivateKey(params.privateKeyPem);
+  const signature = crypto.sign(null, Buffer.from(canonical, 'utf8'), privateKey);
+  return signature.toString('base64');
+}
+
 interface RawApiEnvelope<T> {
   success?: boolean;
   message?: string;
@@ -200,6 +217,34 @@ function unwrapEnvelope<T>(payload: RawApiEnvelope<T> | T): T {
     return (payload as RawApiEnvelope<T>).data as T;
   }
   return payload as T;
+}
+
+const lastSignedSecondByTuple = new Map<string, number>();
+
+/**
+ * Reserves a strictly increasing Unix-second timestamp for a given request signature
+ * tuple so deterministic signers (e.g. Ed25519) never emit duplicate ACCESS-SIGN values
+ * within the same second (Fystack rejects replays with HTTP 401 code 2415).
+ */
+export async function reserveUniqueSigningTimestamp(tupleKey: string): Promise<string> {
+  const nowMs = Date.now();
+  const nowSec = Math.floor(nowMs / 1000);
+  const prevSec = lastSignedSecondByTuple.get(tupleKey);
+  const targetSec = prevSec !== undefined && prevSec >= nowSec ? prevSec + 1 : nowSec;
+  lastSignedSecondByTuple.set(tupleKey, targetSec);
+
+  if (lastSignedSecondByTuple.size > 200) {
+    const staleCutoff = nowSec - 60;
+    for (const [k, sec] of lastSignedSecondByTuple) {
+      if (sec < staleCutoff) lastSignedSecondByTuple.delete(k);
+    }
+  }
+
+  const waitMs = targetSec * 1000 - Date.now() + 20;
+  if (waitMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
+  return String(targetSec);
 }
 
 /**
@@ -252,17 +297,30 @@ export class FystackClient {
     }
 
     if (params.signed !== false) {
-      const timestamp = String(Math.floor(Date.now() / 1000));
       const signPath = decodeURIComponent(url.pathname);
+      const tupleKey = `${this.config.apiKey}|${params.method}|${signPath}|${bodyString}`;
+      const timestamp = await reserveUniqueSigningTimestamp(tupleKey);
       headers['ACCESS-API-KEY'] = this.config.apiKey;
       headers['ACCESS-TIMESTAMP'] = timestamp;
-      headers['ACCESS-SIGN'] = signFystackHmac({
-        apiSecret: this.config.apiSecret,
-        method: params.method,
-        path: signPath,
-        timestamp,
-        body: bodyString,
-      });
+      if (this.config.privateKeyPem) {
+        headers['ACCESS-SIGN'] = signFystackEd25519({
+          privateKeyPem: this.config.privateKeyPem,
+          method: params.method,
+          path: signPath,
+          timestamp,
+          body: bodyString,
+        });
+      } else if (this.config.apiSecret) {
+        headers['ACCESS-SIGN'] = signFystackHmac({
+          apiSecret: this.config.apiSecret,
+          method: params.method,
+          path: signPath,
+          timestamp,
+          body: bodyString,
+        });
+      } else {
+        throw new Error('FystackClient requires either privateKeyPem or apiSecret');
+      }
     }
 
     const init: RequestInit = {

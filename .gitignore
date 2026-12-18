@@ -24,6 +24,7 @@ next-env.d.ts
 !.env.*.example
 *.pem
 *.key
+*.pub
 
 # Testing & coverage
 coverage/
@@ -54,3 +55,4 @@ Desktop.ini
 *.swp
 *.swo
 *~
+.neon

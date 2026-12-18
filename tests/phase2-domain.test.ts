@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  Account,
+  Asset,
+  Keypair,
+  Memo,
+  Networks,
+  Operation,
+  TransactionBuilder,
+} from '@stellar/stellar-sdk';
+
+import {
+  billMinorToUsdcString,
+  billMinorToUsdcStroops,
+  splitTotalMinorEvenly,
+  summarizeBillPayments,
+  validateShareReservationAmount,
+} from '../src/lib/bill-math';
+import { STELLAR_TESTNET_USDC_CODE, STELLAR_TESTNET_USDC_ISSUER } from '../src/lib/gaian';
+import { verifySignedDepositXdrOwnership } from '../src/lib/horizon-verify';
+
+test('billMinorToUsdcStroops and splitTotalMinorEvenly preserve exact sums', () => {
+  assert.equal(billMinorToUsdcStroops(1050n, 'USD'), 105000000n);
+  assert.equal(billMinorToUsdcString(1050n, 'USD'), '10.5000000');
+
+  const shares = splitTotalMinorEvenly(1000n, 3);
+  assert.deepEqual(shares, [334n, 333n, 333n]);
+  assert.equal(shares.reduce((a, b) => a + b, 0n), 1000n);
+});
+
+test('summarizeBillPayments locks submitted txs past expiry and frees expired quotes', () => {
+  const now = new Date('2026-12-18T12:00:00Z');
+  const past = new Date('2026-12-18T11:55:00Z');
+  const future = new Date('2026-12-18T12:02:00Z');
+
+  const summary = summarizeBillPayments(
+    1000n,
+    [
+      { status: 'completed', amountMinor: 400n, expiresAt: past },
+      // Submitted txs remain reserved while outcome is unknown even past expiresAt
+      { status: 'submitted', amountMinor: 300n, expiresAt: past },
+      // Active awaiting_signature counts against remaining
+      { status: 'awaiting_signature', amountMinor: 100n, expiresAt: future },
+      // Expired unsigned quote and failed payment do NOT consume remaining
+      { status: 'awaiting_signature', amountMinor: 500n, expiresAt: past },
+      { status: 'failed', amountMinor: 200n, expiresAt: future },
+    ],
+    now,
+  );
+
+  assert.equal(summary.completedMinor, 400n);
+  assert.equal(summary.pendingOutcomeMinor, 300n);
+  assert.equal(summary.activeReservedMinor, 100n);
+  assert.equal(summary.remainingMinor, 200n);
+});
+
+test('validateShareReservationAmount rejects overspend and sub-minimum remainders', () => {
+  assert.doesNotThrow(() =>
+    validateShareReservationAmount({ shareMinor: 100n, remainingMinor: 200n, currency: 'USD' }),
+  );
+  // Paying all remaining is allowed even if exact
+  assert.doesNotThrow(() =>
+    validateShareReservationAmount({ shareMinor: 200n, remainingMinor: 200n, currency: 'USD' }),
+  );
+  // Leaving $0.05 (below $0.10 minimum) must reject
+  assert.throws(() =>
+    validateShareReservationAmount({ shareMinor: 195n, remainingMinor: 200n, currency: 'USD' }),
+  );
+  // Exceeding remaining balance must reject
+  assert.throws(() =>
+    validateShareReservationAmount({ shareMinor: 201n, remainingMinor: 200n, currency: 'USD' }),
+  );
+});
+
+test('verifySignedDepositXdrOwnership verifies payer Ed25519 signature and rejects wrong signer', () => {
+  const payer = Keypair.random();
+  const impostor = Keypair.random();
+  const vault = Keypair.random();
+  const usdc = new Asset(STELLAR_TESTNET_USDC_CODE, STELLAR_TESTNET_USDC_ISSUER);
+  const nowSec = 1_766_000_000;
+  const memo = 'kp_deadbeef1234';
+
+  const account = new Account(payer.publicKey(), '42');
+  const tx = new TransactionBuilder(account, {
+    fee: '100',
+    networkPassphrase: Networks.TESTNET,
+    timebounds: { minTime: 0, maxTime: nowSec + 120 },
+  })
+    .addOperation(
+      Operation.payment({
+        destination: vault.publicKey(),
+        asset: usdc,
+        amount: '1.2500000',
+      }),
+    )
+    .addMemo(Memo.text(memo))
+    .build();
+
+  tx.sign(payer);
+
+  const verified = verifySignedDepositXdrOwnership({
+    signedXdr: tx.toXDR(),
+    expectedSourceAddress: payer.publicKey(),
+    expectedDestinationAddress: vault.publicKey(),
+    expectedAmountUsdc: '1.2500000',
+    expectedMemo: memo,
+    nowSeconds: nowSec,
+  });
+  assert.equal(verified.hash.length, 64);
+
+  // Wrong signature (signed by impostor instead of payer)
+  const badTx = TransactionBuilder.fromXDR(
+    TransactionBuilder.fromXDR(tx.toXDR(), Networks.TESTNET).toXDR(),
+    Networks.TESTNET,
+  );
+  // Build fresh unsigned copy with impostor signature only
+  const unsigned = new TransactionBuilder(account, {
+    fee: '100',
+    networkPassphrase: Networks.TESTNET,
+    timebounds: { minTime: 0, maxTime: nowSec + 120 },
+  })
+    .addOperation(
+      Operation.payment({
+        destination: vault.publicKey(),
+        asset: usdc,
+        amount: '1.2500000',
+      }),
+    )
+    .addMemo(Memo.text(memo))
+    .build();
+  unsigned.sign(impostor);
+  assert.equal(badTx.operations.length, 1);
+
+  assert.throws(() =>
+    verifySignedDepositXdrOwnership({
+      signedXdr: unsigned.toXDR(),
+      expectedSourceAddress: payer.publicKey(),
+      expectedDestinationAddress: vault.publicKey(),
+      expectedAmountUsdc: '1.2500000',
+      expectedMemo: memo,
+      nowSeconds: nowSec,
+    }),
+  );
+});

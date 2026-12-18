@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -10,7 +11,11 @@ import {
   TransactionBuilder,
 } from '@stellar/stellar-sdk';
 
-import { buildCanonicalString as sdkBuildCanonicalString, computeHMAC as sdkComputeHMAC } from '@fystack/sdk';
+import {
+  LocalPrivateKeySigner,
+  buildCanonicalString as sdkBuildCanonicalString,
+  computeHMAC as sdkComputeHMAC,
+} from '@fystack/sdk';
 
 import {
   FYSTACK_SANDBOX_BASE_URL,
@@ -19,6 +24,8 @@ import {
 } from '../src/lib/env';
 import {
   buildFystackCanonicalString,
+  reserveUniqueSigningTimestamp,
+  signFystackEd25519,
   signFystackHmac,
 } from '../src/lib/fystack';
 import {
@@ -345,6 +352,43 @@ test('Fystack HMAC canonical signing matches @fystack/sdk byte-for-byte', async 
   const sdkHex = await sdkComputeHMAC(apiSecret, params);
   const sdkSign = Buffer.from(sdkHex, 'utf8').toString('base64');
   assert.equal(ourSign, sdkSign);
+
+  // Client Key Pair (Ed25519) signing parity check against @fystack/sdk LocalPrivateKeySigner
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519', {
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+  const edSign = signFystackEd25519({ privateKeyPem: privateKey, ...params });
+  const sdkEdSigner = new LocalPrivateKeySigner(privateKey);
+  const sdkEdSign = await sdkEdSigner.sign(buildFystackCanonicalString(params));
+  assert.equal(edSign, sdkEdSign);
+  assert.equal(
+    crypto.verify(
+      null,
+      Buffer.from(buildFystackCanonicalString(params), 'utf8'),
+      publicKey,
+      Buffer.from(edSign, 'base64'),
+    ),
+    true,
+  );
+
+  const edCfg = loadFystackServerConfig({
+    FYSTACK_API_KEY: 'key_ed_test',
+    FYSTACK_PRIVATE_KEY: privateKey.replace(/\r?\n/g, '\\n'),
+    FYSTACK_WORKSPACE_ID: 'ws_test',
+    FYSTACK_ENV: 'sandbox',
+    FYSTACK_BASE_URL: FYSTACK_SANDBOX_BASE_URL,
+    STELLAR_NETWORK: 'testnet',
+  });
+  assert.equal(edCfg.privateKeyPem?.includes('BEGIN PRIVATE KEY'), true);
+
+  const tuple = `replay-test-${Date.now()}`;
+  const [ts1, ts2] = await Promise.all([
+    reserveUniqueSigningTimestamp(tuple),
+    reserveUniqueSigningTimestamp(tuple),
+  ]);
+  assert.notEqual(ts1, ts2);
+  assert.equal(Number(ts2) > Number(ts1), true);
 });
 
 test('verifyStellarDepositXdr validates Fystack MPC deposit XDR and rejects tampering', () => {
