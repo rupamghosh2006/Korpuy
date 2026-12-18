@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 
+import { KorpuyLogo } from '@/components/KorpuyLogo';
 import { cn } from '@/lib/utils';
 
 export interface SheetProps {
@@ -76,16 +77,19 @@ export function Sheet({ open, onClose, title, subtitle, children, className }: S
             </div>
 
             <div className="flex items-start justify-between gap-3 border-b border-[#E5DDD0] bg-white px-5 py-4 dark:border-[#2B3648] dark:bg-[#1A2230]">
-              <div>
-                <h2
-                  id="sheet-title"
-                  className="font-heading text-lg font-semibold leading-snug text-[#1B2433] dark:text-[#F3EFE6]"
-                >
-                  {title}
-                </h2>
-                {subtitle ? (
-                  <p className="mt-0.5 text-xs text-[#5B6472] dark:text-[#A8B2C1]">{subtitle}</p>
-                ) : null}
+              <div className="flex items-start gap-3">
+                <KorpuyLogo size="sm" className="mt-0.5" />
+                <div>
+                  <h2
+                    id="sheet-title"
+                    className="font-heading text-lg font-semibold leading-snug text-[#1B2433] dark:text-[#F3EFE6]"
+                  >
+                    {title}
+                  </h2>
+                  {subtitle ? (
+                    <p className="mt-0.5 text-xs text-[#5B6472] dark:text-[#A8B2C1]">{subtitle}</p>
+                  ) : null}
+                </div>
               </div>
 
               <button

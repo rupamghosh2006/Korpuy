@@ -17,6 +17,7 @@ import { AppShell } from '@/components/AppShell';
 import { Button, buttonVariants } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { ErrorState } from '@/components/ErrorState';
+import { KorpuyLogo } from '@/components/KorpuyLogo';
 import { MerchantCard } from '@/components/MerchantCard';
 import { usePreviewState } from '@/components/PreviewStateContext';
 import { SkeletonBox } from '@/components/Skeletons';
@@ -657,10 +658,13 @@ export default function NewBillPage() {
           {step === 'share' ? (
             <section className="space-y-4">
               <div className="rounded-[16px] border border-[#B6DEC6] bg-white p-5 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)] dark:border-[#255B3F] dark:bg-[#1A2230]">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF6EE] px-3 py-1 text-xs font-semibold text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]">
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  {m.newBill.share.badge}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF6EE] px-3 py-1 text-xs font-semibold text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]">
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    {m.newBill.share.badge}
+                  </span>
+                  <KorpuyLogo size="xs" />
+                </div>
 
                 <h1 className="font-heading mt-3 text-2xl font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
                   {m.newBill.share.title}

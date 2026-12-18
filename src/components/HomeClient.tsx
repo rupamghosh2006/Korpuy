@@ -8,6 +8,7 @@ import { BridgeProgress } from '@/components/BridgeProgress';
 import { buttonVariants } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
+import { KorpuyLogo } from '@/components/KorpuyLogo';
 import { usePreviewState } from '@/components/PreviewStateContext';
 import { SkeletonBox } from '@/components/Skeletons';
 import { getMessages } from '@/lib/i18n';
@@ -62,10 +63,20 @@ export function HomeClient() {
       ) : (
         <div className="space-y-6">
           <section className="space-y-3.5 pt-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BDE0E4] bg-[#E6F4F5] px-3 py-1 text-xs font-semibold text-[#0A5A62] dark:border-[#1F5E66] dark:bg-[#13353D] dark:text-[#6ED6DF]">
-              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-              {m.common.demoBadge}
-            </span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <KorpuyLogo size="lg" alt="Korpuy" />
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BDE0E4] bg-[#E6F4F5] px-3 py-1 text-xs font-semibold text-[#0A5A62] dark:border-[#1F5E66] dark:bg-[#13353D] dark:text-[#6ED6DF]">
+                    <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                    {m.common.demoBadge}
+                  </span>
+                  <p className="mt-1.5 text-xs font-semibold tracking-wide text-[#0E7C86] dark:text-[#45BFC9]">
+                    {m.brand.tagline}
+                  </p>
+                </div>
+              </div>
+            </div>
 
             <h1 className="font-heading text-[32px] font-semibold leading-[1.15] tracking-tight text-[#1B2433] dark:text-[#F3EFE6]">
               {m.home.headline}
@@ -73,10 +84,6 @@ export function HomeClient() {
 
             <p className="text-[15px] leading-relaxed text-[#5B6472] dark:text-[#A8B2C1]">
               {m.home.subtitle}
-            </p>
-
-            <p className="text-xs font-semibold tracking-wide text-[#0E7C86] dark:text-[#45BFC9]">
-              {m.brand.tagline}
             </p>
           </section>
 

@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
-import { ReceiptText } from 'lucide-react';
 
 import { Button } from '@/components/Button';
+import { KorpuyLogo } from '@/components/KorpuyLogo';
 import { cn } from '@/lib/utils';
 
 export interface EmptyStateProps {
@@ -17,7 +17,7 @@ export interface EmptyStateProps {
 export function EmptyState({
   title,
   description,
-  icon: Icon = ReceiptText,
+  icon: Icon,
   actionLabel,
   onAction,
   actionHref,
@@ -30,9 +30,13 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF6EF] text-[#0E7C86] dark:bg-[#222B3B] dark:text-[#45BFC9]">
-        <Icon className="h-6 w-6" aria-hidden="true" />
-      </div>
+      {Icon ? (
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF6EF] text-[#0E7C86] dark:bg-[#222B3B] dark:text-[#45BFC9]">
+          <Icon className="h-6 w-6" aria-hidden="true" />
+        </div>
+      ) : (
+        <KorpuyLogo size="md" />
+      )}
       <h3 className="font-heading mt-3.5 text-lg font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
         {title}
       </h3>

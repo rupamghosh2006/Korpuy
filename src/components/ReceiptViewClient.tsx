@@ -15,6 +15,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button, buttonVariants } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
+import { KorpuyLogo } from '@/components/KorpuyLogo';
 import { usePreviewState } from '@/components/PreviewStateContext';
 import { SkeletonBox } from '@/components/Skeletons';
 import { StatusStepper, type StepperStage } from '@/components/StatusStepper';
@@ -115,6 +116,18 @@ export function ReceiptViewClient({
       ) : (
         <div className="space-y-4">
           <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-5 text-center shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)] dark:border-[#2B3648] dark:bg-[#1A2230]">
+            <div className="mb-4 flex items-center justify-between border-b border-[#E5DDD0] pb-3 text-left dark:border-[#2B3648]">
+              <div className="flex items-center gap-2">
+                <KorpuyLogo size="xs" />
+                <span className="font-heading text-sm font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
+                  {m.brand.name}
+                </span>
+              </div>
+              <span className="text-[11px] font-medium text-[#5B6472] dark:text-[#A8B2C1]">
+                {m.common.demoBadge}
+              </span>
+            </div>
+
             <div className="flex justify-center">
               {effectiveStatus === 'completed' ? (
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#2E8B57] text-white shadow-[0_6px_18px_-4px_rgba(46,139,87,0.45)]">

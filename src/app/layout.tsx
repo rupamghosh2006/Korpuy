@@ -20,9 +20,35 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://korpuy.vercel.app'),
   title: 'Korpuy — Every share builds the bridge home',
   description:
     'Share one bill back home across relatives abroad. Pay your share calmly in digital dollars (USDC) on Stellar testnet.',
+  icons: {
+    icon: '/logo.png',
+    shortcut: '/logo.png',
+    apple: '/logo.png',
+  },
+  openGraph: {
+    title: 'Korpuy — Every share builds the bridge home',
+    description:
+      'Share one bill back home across relatives abroad. Pay your share calmly in digital dollars (USDC) on Stellar testnet.',
+    images: [
+      {
+        url: '/logo.png',
+        width: 976,
+        height: 976,
+        alt: 'Korpuy bridge logo',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Korpuy — Every share builds the bridge home',
+    description:
+      'Share one bill back home across relatives abroad. Pay your share calmly in digital dollars (USDC) on Stellar testnet.',
+    images: ['/logo.png'],
+  },
 };
 
 export const viewport: Viewport = {

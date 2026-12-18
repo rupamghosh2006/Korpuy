@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 
 import { Banner } from '@/components/Banner';
 import { DevStateSwitcher } from '@/components/DevStateSwitcher';
+import { KorpuyLogo } from '@/components/KorpuyLogo';
 import { usePreviewState } from '@/components/PreviewStateContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { getMessages } from '@/lib/i18n';
@@ -47,23 +48,9 @@ export function AppShell({ children, backHref, backLabel }: AppShellProps) {
 
             <Link
               href="/"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C86]"
+              className="inline-flex min-h-[44px] items-center gap-2.5 rounded-xl px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C86]"
             >
-              {/* Small calm bridge arch mark */}
-              <svg
-                viewBox="0 0 28 20"
-                className="h-5 w-7 text-[#0E7C86] dark:text-[#45BFC9]"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3 16 C6 6, 22 6, 25 16"
-                  stroke="currentColor"
-                  strokeWidth="3.2"
-                  strokeLinecap="round"
-                />
-                <circle cx="14" cy="7.5" r="2.1" fill="#F2A93B" />
-              </svg>
+              <KorpuyLogo size="sm" />
               <span className="font-heading text-xl font-semibold tracking-tight text-[#1B2433] dark:text-[#F3EFE6]">
                 {m.brand.name}
               </span>
@@ -87,7 +74,27 @@ export function AppShell({ children, backHref, backLabel }: AppShellProps) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[430px] px-4 pt-5 pb-20">{children}</main>
+      <main className="mx-auto w-full max-w-[430px] px-4 pt-5 pb-12">{children}</main>
+
+      <footer className="border-t border-[#E5DDD0] bg-[#FAF6EF] transition-colors duration-200 dark:border-[#2B3648] dark:bg-[#121821]">
+        <div className="mx-auto flex max-w-[430px] items-center justify-between gap-3 px-4 py-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C86]"
+          >
+            <KorpuyLogo size="xs" />
+            <div className="leading-tight">
+              <p className="font-heading text-sm font-semibold text-[#1B2433] dark:text-[#F3EFE6]">
+                {m.brand.name}
+              </p>
+              <p className="text-[11px] text-[#5B6472] dark:text-[#A8B2C1]">{m.brand.tagline}</p>
+            </div>
+          </Link>
+          <span className="shrink-0 text-[11px] font-medium text-[#5B6472] dark:text-[#A8B2C1]">
+            {m.common.demoBadge}
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }
