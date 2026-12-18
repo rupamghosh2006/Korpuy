@@ -12,6 +12,27 @@
   <a href="https://github.com/rupamghosh2006/Korpuy/actions/workflows/ci.yml">
     <img src="https://github.com/rupamghosh2006/Korpuy/actions/workflows/ci.yml/badge.svg" alt="CI &amp; Live Verification" />
   </a>
+  <a href="https://korpuy.vercel.app">
+    <img src="https://img.shields.io/badge/Live%20Demo-korpuy.vercel.app-000000?logo=vercel&amp;logoColor=white" alt="Live Demo on Vercel" />
+  </a>
+  <a href="https://youtu.be/2bAyUXEHisc">
+    <img src="https://img.shields.io/badge/Demo%20Video-03%3A23-FF0000?logo=youtube&amp;logoColor=white" alt="Watch Demo Video on YouTube" />
+  </a>
+  <a href="#architecture--stellar-ecosystem-tools">
+    <img src="https://img.shields.io/badge/Stellar-Testnet%20USDC-7D00FF?logo=stellar&amp;logoColor=white" alt="Stellar Testnet Circle USDC" />
+  </a>
+  <a href="package.json">
+    <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&amp;logoColor=white" alt="Next.js 16" />
+  </a>
+  <a href="tsconfig.json">
+    <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript Strict" />
+  </a>
+  <a href="SECURITY.md">
+    <img src="https://img.shields.io/badge/Security-Policy-0F766E" alt="Security Policy" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-10B981" alt="MIT License" />
+  </a>
 </p>
 
 Korpuy is a calm, mobile-first web app where relatives abroad split and settle one bill back home together in Circle Testnet USDC on Stellar. Someone at home scans a clinic or school QR code and shares a link on WhatsApp; relatives open the link, see live bridge progress, reserve a share under a database lock, and settle transparently on Stellar Testnet.
