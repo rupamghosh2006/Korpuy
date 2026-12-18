@@ -1,6 +1,7 @@
 'use client';
 
-import { CheckCircle2, Copy, MessageCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Copy, FlaskConical, MessageCircle } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { AppShell } from '@/components/AppShell';
@@ -21,9 +22,6 @@ import {
   CURRENCY_META,
   createFullyPaidMockBill,
   formatCurrencyAmount,
-  readStoredMockBills,
-  readStoredSharesForBill,
-  type BillShare,
   type BillViewModel,
 } from '@/lib/mock';
 
@@ -46,33 +44,7 @@ export function BillDetailClient({
   const [sheetOpen, setSheetOpen] = useState(openPayOnLoad);
   const [customSheetAmount, setCustomSheetAmount] = useState<number>(0);
 
-  // Hydrate locally stored mock bills or added shares on mount
-  useEffect(() => {
-    if (!bill) {
-      const localFound = readStoredMockBills().find((b) => b.slug === slug) ?? null;
-      if (localFound) {
-        const extra = readStoredSharesForBill(slug);
-        setBill({
-          ...localFound,
-          shares: [...localFound.shares, ...extra],
-        });
-      }
-      return;
-    }
-    if (bill.source === 'mock') {
-      const extra = readStoredSharesForBill(bill.slug);
-      if (extra.length > 0) {
-        setBill((prev) => {
-          if (!prev) return prev;
-          const existingIds = new Set(prev.shares.map((s) => s.id));
-          const merged = [...prev.shares, ...extra.filter((s) => !existingIds.has(s.id))];
-          return { ...prev, shares: merged };
-        });
-      }
-    }
-  }, [bill?.slug, bill?.source, slug]);
-
-  // Poll live DB bills every 4 seconds while open
+  // Poll live Neon Postgres bills every 4 seconds while open
   useEffect(() => {
     if (!bill || bill.source !== 'live' || bill.status !== 'open') return;
     const timer = setInterval(async () => {
@@ -122,7 +94,7 @@ export function BillDetailClient({
     ? effectiveBill.status === 'complete' || remaining <= 0.0001
     : false;
 
-  const meta = effectiveBill ? CURRENCY_META[effectiveBill.currency] : CURRENCY_META.VND;
+  const meta = effectiveBill ? CURRENCY_META[effectiveBill.currency] : CURRENCY_META.USD;
   const roundAmt = (val: number) =>
     meta.decimals === 0 ? Math.round(val) : Number(val.toFixed(2));
 
@@ -150,9 +122,7 @@ export function BillDetailClient({
   }
 
   const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/b/${slug}`
-      : `/b/${slug}`;
+    typeof window !== 'undefined' ? `${window.location.origin}/b/${slug}` : `/b/${slug}`;
 
   const whatsAppText = effectiveBill
     ? formatMessage(m.newBill.share.whatsAppMessage, {
@@ -171,7 +141,7 @@ export function BillDetailClient({
       ) : !effectiveBill ? (
         <EmptyState
           title="Bill link not found"
-          description="This bill link may have been mistyped or created on another device."
+          description="This bill link may have been mistyped or created on another database branch."
           actionLabel={m.home.primaryCta}
           actionHref="/new"
         />
@@ -180,6 +150,27 @@ export function BillDetailClient({
           {previewState === 'error_qr_unsupported' ? (
             <ErrorState kind="qr_unsupported" onAction={() => setPreviewState('default')} />
           ) : null}
+
+          {effectiveBill.source === 'mock' ? (
+            <div className="flex items-center justify-between gap-2 rounded-[14px] border border-[#ECCD99] bg-[#FDF3E2] px-3.5 py-2.5 text-xs text-[#7A4E0D]">
+              <span>Static VND bridge design preview</span>
+              <Link
+                href="/b/san-mateo-clinic"
+                className="inline-flex shrink-0 items-center gap-1 font-bold text-[#0E7C86] underline underline-offset-2"
+              >
+                <span>Pay live bill</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 rounded-[14px] border border-[#BDE0E4] bg-[#E6F4F5] px-3.5 py-2 text-xs font-semibold text-[#0A5A62]">
+              <span className="inline-flex items-center gap-1.5">
+                <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Live on Stellar Testnet + Fystack MPC</span>
+              </span>
+              <span className="font-mono text-[11px]">{effectiveBill.currency} / USDC</span>
+            </div>
+          )}
 
           <MerchantCard
             merchantName={effectiveBill.merchantName}
@@ -329,11 +320,6 @@ export function BillDetailClient({
             onClose={() => setSheetOpen(false)}
             bill={effectiveBill}
             initialAmount={customSheetAmount || quarterAmt || restAmt}
-            onShareAdded={(newShare) => {
-              setBill((prev) =>
-                prev ? { ...prev, shares: [...prev.shares, newShare] } : prev,
-              );
-            }}
           />
         </div>
       )}

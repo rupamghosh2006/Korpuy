@@ -61,7 +61,6 @@ export function HomeClient() {
         />
       ) : (
         <div className="space-y-6">
-          {/* Hero section */}
           <section className="space-y-3.5 pt-1">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BDE0E4] bg-[#E6F4F5] px-3 py-1 text-xs font-semibold text-[#0A5A62]">
               <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
@@ -79,7 +78,6 @@ export function HomeClient() {
             </p>
           </section>
 
-          {/* Primary CTA card with live bridge preview */}
           <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
             <BridgeProgress
               total={previewBill.totalAmount}
@@ -94,31 +92,30 @@ export function HomeClient() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
 
+              <Link
+                href="/b/san-mateo-clinic"
+                className={buttonVariants({ variant: 'secondary', size: 'default', fullWidth: true })}
+              >
+                {m.home.secondaryCta}
+              </Link>
+
               <div className="grid grid-cols-2 gap-2">
                 <Link
-                  href="/b/hanoi-clinic"
+                  href="/bills"
                   className={buttonVariants({ variant: 'outline', size: 'sm', fullWidth: true })}
                 >
-                  {m.home.secondaryCta}
+                  {m.home.myBillsCta}
                 </Link>
                 <Link
-                  href="/b/san-mateo-clinic"
-                  className={buttonVariants({ variant: 'secondary', size: 'sm', fullWidth: true })}
+                  href="/b/hanoi-clinic"
+                  className={buttonVariants({ variant: 'ghost', size: 'sm', fullWidth: true })}
                 >
                   {m.home.liveDemoCta}
                 </Link>
               </div>
-
-              <Link
-                href="/bills"
-                className={buttonVariants({ variant: 'ghost', size: 'sm', fullWidth: true })}
-              >
-                {m.home.myBillsCta}
-              </Link>
             </div>
           </section>
 
-          {/* 3 Calm Steps: Scan, Share, Pay together */}
           <section aria-labelledby="how-it-works-heading" className="space-y-3">
             <h2
               id="how-it-works-heading"

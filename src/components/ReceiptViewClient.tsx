@@ -23,8 +23,6 @@ import { formatMessage, getMessages } from '@/lib/i18n';
 import type { ReceiptDetail } from '@/lib/korpuy-service';
 import {
   formatCurrencyAmount,
-  getMockBillBySlug,
-  readStoredSharesForBill,
   shortenTxId,
   type ReceiptViewModel,
 } from '@/lib/mock';
@@ -44,35 +42,6 @@ export function ReceiptViewClient({
   const { previewState, setPreviewState, showToast } = usePreviewState();
   const [receipt, setReceipt] = useState<ReceiptViewModel | null>(initialReceipt);
 
-  // Hydrate locally saved share receipt if created in this browser
-  useEffect(() => {
-    if (receipt) return;
-    const storedShares = readStoredSharesForBill(billSlug);
-    const matched = storedShares.find((s) => s.id === shareId);
-    if (!matched) return;
-    const mockBill = getMockBillBySlug(billSlug);
-    const total = mockBill?.totalAmount ?? matched.amount;
-    setReceipt({
-      shareId: matched.id,
-      billSlug,
-      billTitle: mockBill?.title ?? 'Shared family bill',
-      merchantName: mockBill?.merchantName ?? 'Family clinic',
-      merchantCity: mockBill?.merchantCity ?? 'Vietnam',
-      currency: mockBill?.currency ?? 'VND',
-      totalAmount: total,
-      payerName: matched.name,
-      payerColor: matched.color,
-      amountPaid: matched.amount,
-      usdcAmount: matched.usdcAmount,
-      sharePercent: total > 0 ? Math.round((matched.amount / total) * 100) : 100,
-      status: matched.status,
-      txHash: matched.txHash,
-      depositExplorerUrl: matched.depositExplorerUrl,
-      memo: matched.memo,
-      updatedAtLabel: matched.timeLabel,
-    });
-  }, [billSlug, receipt, shareId]);
-
   // Poll live receipt while Stellar / Fystack settlement is still processing
   useEffect(() => {
     if (!isLiveBackend || !receipt) return;
@@ -80,7 +49,7 @@ export function ReceiptViewClient({
 
     const timer = setInterval(async () => {
       try {
-        const res = await fetch(`/api/payments/${encodeURIComponent(receipt.shareId)}`, {
+        const res = await fetch(`/api/payments/${encodeURIComponent(shareId)}`, {
           cache: 'no-store',
         });
         if (res.ok) {
@@ -93,7 +62,7 @@ export function ReceiptViewClient({
     }, 3000);
 
     return () => clearInterval(timer);
-  }, [isLiveBackend, receipt]);
+  }, [isLiveBackend, receipt, shareId]);
 
   const effectiveStatus =
     previewState === 'error_payment_failed' ? 'failed' : (receipt?.status ?? 'completed');
@@ -146,7 +115,6 @@ export function ReceiptViewClient({
       ) : (
         <div className="space-y-4">
           <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-5 text-center shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
-            {/* Big check mark or status indicator */}
             <div className="flex justify-center">
               {effectiveStatus === 'completed' ? (
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#2E8B57] text-white shadow-[0_6px_18px_-4px_rgba(46,139,87,0.45)]">
@@ -178,7 +146,6 @@ export function ReceiptViewClient({
               {receipt.usdcAmount} digital dollars (USDC)
             </p>
 
-            {/* Summary details */}
             <dl className="mt-5 space-y-2.5 rounded-xl bg-[#FAF6EF] p-4 text-left text-sm">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-[#5B6472]">{m.receipt.merchantLabel}</dt>
@@ -202,50 +169,69 @@ export function ReceiptViewClient({
                   })}
                 </dd>
               </div>
+              {receipt.memo ? (
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-[#5B6472]">Stellar memo</dt>
+                  <dd className="font-mono text-xs text-[#1B2433]">{receipt.memo}</dd>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between gap-2 border-t border-[#E5DDD0] pt-2.5">
                 <dt className="text-[#5B6472]">{m.receipt.txIdLabel}</dt>
-                <dd className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-medium text-[#1B2433]">
-                    {shortenTxId(receipt.txHash)}
-                  </span>
+                <dd className="font-mono text-xs font-medium text-[#1B2433]">
+                  {shortenTxId(receipt.txHash)}
                 </dd>
               </div>
             </dl>
 
-            {/* View on Stellar Expert link */}
-            <a
-              href={receipt.payoutExplorerUrl || receipt.depositExplorerUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-flex min-h-[44px] w-full items-center justify-between rounded-[12px] border border-[#D4C9B8] bg-white px-4 py-2.5 text-sm font-semibold text-[#0E7C86] transition-colors hover:bg-[#FAF6EF]"
-            >
-              <span>{m.receipt.viewOnStellarExpert}</span>
-              <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </a>
+            <div className="mt-3 space-y-2">
+              <a
+                href={receipt.depositExplorerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-[44px] w-full items-center justify-between rounded-[12px] border border-[#D4C9B8] bg-white px-4 py-2.5 text-sm font-semibold text-[#0E7C86] transition-colors hover:bg-[#FAF6EF]"
+              >
+                <span>
+                  {receipt.payoutExplorerUrl
+                    ? '1. Payer deposit on Stellar Expert'
+                    : m.receipt.viewOnStellarExpert}
+                </span>
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </a>
+
+              {receipt.payoutExplorerUrl ? (
+                <a
+                  href={receipt.payoutExplorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-[12px] border border-[#B6DEC6] bg-[#EAF6EE] px-4 py-2.5 text-sm font-semibold text-[#1E6B42] transition-colors hover:bg-[#DCF0E4]"
+                >
+                  <span>2. Fystack MPC payout on Stellar Expert</span>
+                  <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </a>
+              ) : null}
+            </div>
           </section>
 
           {effectiveStatus === 'failed' ? (
             <ErrorState
               kind="payment_failed"
               failureReason={
-                receipt.errorMessage ||
-                'The merchant payout was paused before completion.'
+                receipt.errorMessage || 'The merchant payout was paused before completion.'
               }
               onAction={() => setPreviewState('default')}
             />
           ) : null}
 
           {receipt.fystackWithdrawalStatus === 'PENDING_APPROVAL' ? (
-            <div className="rounded-[16px] border border-[#ECCD99] bg-[#FDF3E2] p-4 text-xs text-[#7A4E0D]">
-              <p className="font-semibold">Awaiting Testnet Sandbox Approval</p>
+            <div className="rounded-[16px] border border-[#ECCD99] bg-[#FDF3E2] p-4 text-left text-xs text-[#7A4E0D]">
+              <p className="font-semibold">Awaiting Fystack Workspace Approval</p>
               <p className="mt-1 leading-relaxed">
-                Your Stellar deposit is confirmed. Once approved in the sandbox workspace, this
-                receipt updates automatically.
+                Deposit confirmed on Stellar Testnet. Approve the withdrawal in Fystack Sandbox
+                (Approvals → Withdrawals) and this receipt updates automatically.
               </p>
             </div>
           ) : null}
 
-          {/* 4-step status stepper */}
           <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
             <StatusStepper
               currentStage={stepperStage}

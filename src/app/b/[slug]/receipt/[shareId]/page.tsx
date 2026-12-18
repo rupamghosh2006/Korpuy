@@ -54,16 +54,5 @@ export default async function ReceiptPage({
     // Fall through to client localStorage check or 404
   }
 
-  if (shareId.startsWith('share-')) {
-    return (
-      <ReceiptViewClient
-        initialReceipt={null}
-        billSlug={slug}
-        shareId={shareId}
-        isLiveBackend={false}
-      />
-    );
-  }
-
   notFound();
 }

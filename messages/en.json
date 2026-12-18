@@ -31,8 +31,8 @@
     "headline": "Share a bill back home, together.",
     "subtitle": "Scan a clinic or school QR code, share one calm link on WhatsApp, and let relatives pitch in with digital dollars (USDC).",
     "primaryCta": "Start a bill",
-    "secondaryCta": "Hanoi clinic (VND)",
-    "liveDemoCta": "Live Fystack bill",
+    "secondaryCta": "Pay live Testnet bill",
+    "liveDemoCta": "VND bridge preview",
     "myBillsCta": "View my bills",
     "stepsHeading": "How it works",
     "steps": {
@@ -158,12 +158,15 @@
       "connectFreighter": "Use Freighter Testnet account instead"
     },
     "stepFreighter": {
-      "title": "Pay with Freighter (Stellar Testnet)",
-      "description": "This live bill reserves your share in Neon Postgres and settles Circle Testnet USDC via Fystack MPC custody.",
+      "title": "Connect Freighter (Stellar Testnet)",
+      "description": "Every payment reserves your share in Neon Postgres, signs a real Testnet USDC transaction in Freighter, and settles via Fystack MPC custody.",
       "connectButton": "Connect Freighter (Testnet)",
-      "connectedLabel": "Connected on Stellar Testnet",
-      "fallbackToggle": "No Freighter installed? Preview with email instead",
-      "backToFreighter": "Use Freighter Testnet instead"
+      "connectedLabel": "Connected on Stellar Testnet"
+    },
+    "mockPreviewNotice": {
+      "title": "Static UI preview only",
+      "description": "This Hanoi VND bill uses static design data from lib/mock.ts and never simulates fake transactions. Open the live Testnet bill or create a new bill to run a real Stellar Testnet + Fystack transaction.",
+      "openLiveCta": "Open live Testnet bill"
     },
     "stepper": {
       "locking": "Locking the rate",

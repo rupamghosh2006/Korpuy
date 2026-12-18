@@ -34,22 +34,10 @@ export default async function BillPage({
   } catch {
     liveBill = null;
   }
-
   if (liveBill) {
     return (
       <BillDetailClient
         initialBill={publicBillToViewModel(liveBill)}
-        slug={slug}
-        openPayOnLoad={query.pay === '1'}
-      />
-    );
-  }
-
-  // Allow client-created localStorage mock bills to hydrate cleanly on the client
-  if (slug.includes('-')) {
-    return (
-      <BillDetailClient
-        initialBill={null}
         slug={slug}
         openPayOnLoad={query.pay === '1'}
       />
