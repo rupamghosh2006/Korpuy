@@ -1,19 +1,41 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { Fraunces, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 
+import { AppProviders } from '@/components/AppProviders';
 import './globals.css';
+
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-fraunces',
+  display: 'swap',
+});
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-inter',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Korpuy — Every share builds the bridge home',
   description:
-    'Share one bill from home across relatives abroad using Circle Testnet USDC on Stellar and Fystack MPC custody.',
+    'Share one bill back home across relatives abroad. Pay your share calmly in digital dollars (USDC) on Stellar testnet.',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#FAF6EF',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-[#FBF8F3] text-[#1C2421] selection:bg-[#D5E8DF]">
-        {children}
+    <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
+      <body className="min-h-screen bg-[#FAF6EF] text-[#1B2433] selection:bg-[#E6F4F5] selection:text-[#1B2433]">
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

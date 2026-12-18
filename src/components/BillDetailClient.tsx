@@ -1,0 +1,342 @@
+'use client';
+
+import { CheckCircle2, Copy, MessageCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+import { AppShell } from '@/components/AppShell';
+import { BridgeProgress } from '@/components/BridgeProgress';
+import { Button, buttonVariants } from '@/components/Button';
+import { Chip } from '@/components/Chip';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorState } from '@/components/ErrorState';
+import { MerchantCard } from '@/components/MerchantCard';
+import { PaySheet } from '@/components/PaySheet';
+import { PayerRow } from '@/components/PayerRow';
+import { usePreviewState } from '@/components/PreviewStateContext';
+import { BillPageSkeleton } from '@/components/Skeletons';
+import { publicBillToViewModel } from '@/lib/bill-adapter';
+import { formatMessage, getMessages } from '@/lib/i18n';
+import type { PublicBillDetail } from '@/lib/korpuy-service';
+import {
+  CURRENCY_META,
+  createFullyPaidMockBill,
+  formatCurrencyAmount,
+  readStoredMockBills,
+  readStoredSharesForBill,
+  type BillShare,
+  type BillViewModel,
+} from '@/lib/mock';
+
+type QuickPick = 'quarter' | 'half' | 'rest' | 'custom';
+
+export function BillDetailClient({
+  initialBill,
+  slug,
+  openPayOnLoad = false,
+}: {
+  initialBill: BillViewModel | null;
+  slug: string;
+  openPayOnLoad?: boolean;
+}) {
+  const m = getMessages();
+  const { previewState, setPreviewState, showToast } = usePreviewState();
+
+  const [bill, setBill] = useState<BillViewModel | null>(initialBill);
+  const [selectedPick, setSelectedPick] = useState<QuickPick>('quarter');
+  const [sheetOpen, setSheetOpen] = useState(openPayOnLoad);
+  const [customSheetAmount, setCustomSheetAmount] = useState<number>(0);
+
+  // Hydrate locally stored mock bills or added shares on mount
+  useEffect(() => {
+    if (!bill) {
+      const localFound = readStoredMockBills().find((b) => b.slug === slug) ?? null;
+      if (localFound) {
+        const extra = readStoredSharesForBill(slug);
+        setBill({
+          ...localFound,
+          shares: [...localFound.shares, ...extra],
+        });
+      }
+      return;
+    }
+    if (bill.source === 'mock') {
+      const extra = readStoredSharesForBill(bill.slug);
+      if (extra.length > 0) {
+        setBill((prev) => {
+          if (!prev) return prev;
+          const existingIds = new Set(prev.shares.map((s) => s.id));
+          const merged = [...prev.shares, ...extra.filter((s) => !existingIds.has(s.id))];
+          return { ...prev, shares: merged };
+        });
+      }
+    }
+  }, [bill?.slug, bill?.source, slug]);
+
+  // Poll live DB bills every 4 seconds while open
+  useEffect(() => {
+    if (!bill || bill.source !== 'live' || bill.status !== 'open') return;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/bills/${encodeURIComponent(bill.slug)}`, {
+          cache: 'no-store',
+        });
+        if (res.ok) {
+          const updated = (await res.json()) as PublicBillDetail;
+          setBill(publicBillToViewModel(updated));
+        }
+      } catch {
+        // Ignore transient poll error
+      }
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [bill]);
+
+  // Automatically open PaySheet when previewing PaySheet-specific error states
+  useEffect(() => {
+    if (
+      previewState === 'error_quote_expired' ||
+      previewState === 'error_insufficient_usdc' ||
+      previewState === 'error_kyc_pending' ||
+      previewState === 'error_payment_failed'
+    ) {
+      setSheetOpen(true);
+    }
+  }, [previewState]);
+
+  const effectiveBill: BillViewModel | null = (() => {
+    if (!bill) return null;
+    if (previewState === 'empty') {
+      return { ...bill, status: 'open', shares: [] };
+    }
+    if (previewState === 'fully_paid') {
+      return createFullyPaidMockBill(bill);
+    }
+    return bill;
+  })();
+
+  const paidTotal = effectiveBill
+    ? effectiveBill.shares.reduce((sum, s) => sum + s.amount, 0)
+    : 0;
+  const remaining = effectiveBill ? Math.max(0, effectiveBill.totalAmount - paidTotal) : 0;
+  const isComplete = effectiveBill
+    ? effectiveBill.status === 'complete' || remaining <= 0.0001
+    : false;
+
+  const meta = effectiveBill ? CURRENCY_META[effectiveBill.currency] : CURRENCY_META.VND;
+  const roundAmt = (val: number) =>
+    meta.decimals === 0 ? Math.round(val) : Number(val.toFixed(2));
+
+  const quarterAmt = effectiveBill
+    ? Math.min(remaining, roundAmt(effectiveBill.totalAmount * 0.25))
+    : 0;
+  const halfAmt = effectiveBill
+    ? Math.min(remaining, roundAmt(effectiveBill.totalAmount * 0.5))
+    : 0;
+  const restAmt = roundAmt(remaining);
+
+  const selectedAmount =
+    selectedPick === 'quarter'
+      ? quarterAmt
+      : selectedPick === 'half'
+        ? halfAmt
+        : selectedPick === 'rest'
+          ? restAmt
+          : customSheetAmount || quarterAmt || restAmt;
+
+  function openPayWithAmount(pick: QuickPick, amount: number) {
+    setSelectedPick(pick);
+    setCustomSheetAmount(amount);
+    setSheetOpen(true);
+  }
+
+  const shareUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/b/${slug}`
+      : `/b/${slug}`;
+
+  const whatsAppText = effectiveBill
+    ? formatMessage(m.newBill.share.whatsAppMessage, {
+        title: effectiveBill.title,
+        total: formatCurrencyAmount(effectiveBill.totalAmount, effectiveBill.currency),
+        url: shareUrl,
+      })
+    : '';
+
+  return (
+    <AppShell backHref="/bills" backLabel={m.nav.myBills}>
+      {previewState === 'loading' ? (
+        <BillPageSkeleton />
+      ) : previewState === 'offline' ? (
+        <ErrorState kind="offline" onAction={() => setPreviewState('default')} />
+      ) : !effectiveBill ? (
+        <EmptyState
+          title="Bill link not found"
+          description="This bill link may have been mistyped or created on another device."
+          actionLabel={m.home.primaryCta}
+          actionHref="/new"
+        />
+      ) : (
+        <div className="space-y-4">
+          {previewState === 'error_qr_unsupported' ? (
+            <ErrorState kind="qr_unsupported" onAction={() => setPreviewState('default')} />
+          ) : null}
+
+          <MerchantCard
+            merchantName={effectiveBill.merchantName}
+            city={effectiveBill.merchantCity}
+            currency={effectiveBill.currency}
+            title={effectiveBill.title}
+            note={effectiveBill.note}
+            verified={effectiveBill.verifiedMerchant}
+          />
+
+          {/* Signature BridgeProgress + Amount Left + Quick Picks + Primary CTA */}
+          <section className="space-y-4 rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
+            <BridgeProgress
+              total={effectiveBill.totalAmount}
+              shares={effectiveBill.shares}
+              currency={effectiveBill.currency}
+            />
+
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#FAF6EF] px-3.5 py-3">
+              <div>
+                <p className="text-xs font-medium text-[#5B6472]">{m.bill.amountLeft}</p>
+                <p className="tabular-nums mt-0.5 text-xl font-bold text-[#0E7C86]">
+                  {formatCurrencyAmount(remaining, effectiveBill.currency)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs font-medium text-[#5B6472]">{m.bill.totalBill}</p>
+                <p className="tabular-nums mt-0.5 text-xl font-bold text-[#1B2433]">
+                  {formatCurrencyAmount(effectiveBill.totalAmount, effectiveBill.currency)}
+                </p>
+              </div>
+            </div>
+
+            {isComplete ? (
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#B6DEC6] bg-[#EAF6EE] p-3.5 text-sm font-medium text-[#1E6B42]">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2E8B57]" aria-hidden="true" />
+                <span>{m.bill.fullyPaidBanner}</span>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-[#5B6472]">{m.bill.chooseShare}</p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <Chip
+                      interactive
+                      selected={selectedPick === 'quarter'}
+                      onClick={() => openPayWithAmount('quarter', quarterAmt)}
+                      className="w-full"
+                    >
+                      {m.bill.quickPicks.quarter}
+                    </Chip>
+                    <Chip
+                      interactive
+                      selected={selectedPick === 'half'}
+                      onClick={() => openPayWithAmount('half', halfAmt)}
+                      className="w-full"
+                    >
+                      {m.bill.quickPicks.half}
+                    </Chip>
+                    <Chip
+                      interactive
+                      selected={selectedPick === 'rest'}
+                      onClick={() => openPayWithAmount('rest', restAmt)}
+                      className="w-full"
+                    >
+                      {m.bill.quickPicks.rest}
+                    </Chip>
+                    <Chip
+                      interactive
+                      selected={selectedPick === 'custom'}
+                      onClick={() => openPayWithAmount('custom', quarterAmt || restAmt)}
+                      className="w-full"
+                    >
+                      {m.bill.quickPicks.custom}
+                    </Chip>
+                  </div>
+                </div>
+
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  onClick={() => {
+                    setCustomSheetAmount(selectedAmount || quarterAmt || restAmt);
+                    setSheetOpen(true);
+                  }}
+                >
+                  {m.bill.payCta}
+                </Button>
+              </>
+            )}
+
+            {/* Quick share actions */}
+            <div className="grid grid-cols-2 gap-2 border-t border-[#E5DDD0] pt-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(shareUrl);
+                  showToast(m.common.copied);
+                }}
+              >
+                <Copy className="h-4 w-4" aria-hidden="true" />
+                <span>{m.common.copy}</span>
+              </Button>
+
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(whatsAppText)}`}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ variant: 'whatsapp', size: 'sm', fullWidth: true })}
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+          </section>
+
+          {/* List of payers */}
+          <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">
+            <h2 className="font-heading text-lg font-semibold text-[#1B2433]">
+              {m.bill.payersHeading}
+            </h2>
+
+            {effectiveBill.shares.length === 0 ? (
+              <EmptyState
+                className="mt-3 border-dashed shadow-none"
+                title={m.bill.payersEmptyTitle}
+                description={m.bill.payersEmptyBody}
+              />
+            ) : (
+              <ul className="mt-2 divide-y divide-[#EFE8DB]">
+                {effectiveBill.shares.map((share) => (
+                  <PayerRow
+                    key={share.id}
+                    share={share}
+                    billSlug={effectiveBill.slug}
+                    currency={effectiveBill.currency}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <PaySheet
+            open={sheetOpen}
+            onClose={() => setSheetOpen(false)}
+            bill={effectiveBill}
+            initialAmount={customSheetAmount || quarterAmt || restAmt}
+            onShareAdded={(newShare) => {
+              setBill((prev) =>
+                prev ? { ...prev, shares: [...prev.shares, newShare] } : prev,
+              );
+            }}
+          />
+        </div>
+      )}
+    </AppShell>
+  );
+}

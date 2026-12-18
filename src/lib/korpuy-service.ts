@@ -321,6 +321,85 @@ export async function getBillByToken(token: string): Promise<PublicBillDetail | 
   };
 }
 
+export async function listRecentBills(limit = 12): Promise<PublicBillDetail[]> {
+  const db = getDb();
+  const rows = await db
+    .select({
+      id: bills.id,
+      token: bills.token,
+      title: bills.title,
+      note: bills.note,
+      merchantName: bills.merchantName,
+      merchantAddress: bills.merchantAddress,
+      country: bills.country,
+      currency: bills.currency,
+      totalMinor: bills.totalMinor,
+      targetShares: bills.targetShares,
+      depositAddress: bills.depositAddress,
+      status: bills.status,
+      createdAt: bills.createdAt,
+    })
+    .from(bills)
+    .orderBy(desc(bills.createdAt))
+    .limit(limit);
+
+  const results: PublicBillDetail[] = [];
+  for (const bill of rows) {
+    const paymentRows = await db
+      .select({
+        id: payments.id,
+        payerName: payments.payerName,
+        payerAddress: payments.payerAddress,
+        amountMinor: payments.amountMinor,
+        usdcAmount: payments.usdcAmount,
+        memo: payments.memo,
+        txHash: payments.txHash,
+        payoutTxHash: payments.payoutTxHash,
+        orderId: payments.orderId,
+        status: payments.status,
+        errorMessage: payments.errorMessage,
+        expiresAt: payments.expiresAt,
+        createdAt: payments.createdAt,
+      })
+      .from(payments)
+      .where(eq(payments.billId, bill.id))
+      .orderBy(desc(payments.createdAt))
+      .limit(100);
+
+    const summary = summarizeBillPayments(bill.totalMinor, paymentRows);
+    const decimals = getCurrencyDecimals(bill.currency);
+    results.push({
+      id: bill.id,
+      token: bill.token,
+      title: bill.title,
+      note: bill.note,
+      merchantName: bill.merchantName,
+      merchantAddress: bill.merchantAddress,
+      country: bill.country,
+      currency: bill.currency,
+      totalMinor: bill.totalMinor.toString(),
+      totalFormatted: formatMinorUnits(bill.totalMinor, decimals),
+      targetShares: bill.targetShares,
+      depositAddress: bill.depositAddress,
+      status: bill.status,
+      createdAt: bill.createdAt.toISOString(),
+      completedMinor: summary.completedMinor.toString(),
+      completedFormatted: formatMinorUnits(summary.completedMinor, decimals),
+      reservedMinor: (summary.pendingOutcomeMinor + summary.activeReservedMinor).toString(),
+      reservedFormatted: formatMinorUnits(
+        summary.pendingOutcomeMinor + summary.activeReservedMinor,
+        decimals,
+      ),
+      remainingMinor: summary.remainingMinor.toString(),
+      remainingFormatted: formatMinorUnits(summary.remainingMinor, decimals),
+      percentCompleted: summary.percentCompleted,
+      percentCommitted: summary.percentCommitted,
+      payments: paymentRows.map((p) => serializePayment(p, bill.currency)),
+    });
+  }
+  return results;
+}
+
 export interface ReservePaymentResult {
   paymentId: string;
   resumed: boolean;

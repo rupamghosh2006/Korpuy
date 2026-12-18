@@ -24,13 +24,18 @@
     "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "latest",
     "@vercel/functions": "^4.0.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.45.4",
+    "framer-motion": "^15.0.3",
     "jsqr": "^1.4.0",
+    "lucide-react": "^1.94.0",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
     "zod": "^3.24.2"
   },
   "devDependencies": {

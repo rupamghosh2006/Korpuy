@@ -1,0 +1,239 @@
+{
+  "brand": {
+    "name": "Korpuy",
+    "tagline": "Every share builds the bridge home."
+  },
+  "banner": {
+    "testnet": "Testnet demo. The local payout is simulated.",
+    "offline": "You look offline. Check your connection and try again."
+  },
+  "nav": {
+    "home": "Home",
+    "myBills": "My bills",
+    "startBill": "Start a bill",
+    "back": "Back",
+    "backToBill": "Back to bill"
+  },
+  "common": {
+    "demoBadge": "Demo on Stellar testnet",
+    "verifiedMerchant": "Verified place",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "shareWhatsApp": "Share on WhatsApp",
+    "loading": "Loading...",
+    "retry": "Try again",
+    "close": "Close",
+    "continue": "Continue",
+    "edit": "Edit",
+    "optional": "Optional"
+  },
+  "home": {
+    "headline": "Share a bill back home, together.",
+    "subtitle": "Scan a clinic or school QR code, share one calm link on WhatsApp, and let relatives pitch in with digital dollars (USDC).",
+    "primaryCta": "Start a bill",
+    "secondaryCta": "See Hanoi clinic demo",
+    "myBillsCta": "View my bills",
+    "stepsHeading": "How it works",
+    "steps": {
+      "scan": {
+        "title": "Scan",
+        "description": "Point your phone at a clinic, school, or pharmacy QR code."
+      },
+      "share": {
+        "title": "Share",
+        "description": "Send one simple link to family on WhatsApp."
+      },
+      "pay": {
+        "title": "Pay together",
+        "description": "Everyone chips in a share in digital dollars (USDC) until the bridge is complete."
+      }
+    }
+  },
+  "newBill": {
+    "stepLabel": "Step {current} of {total}",
+    "step1": {
+      "title": "Scan the payment code",
+      "subtitle": "Point your camera at the clinic or school QR code to read where the money goes.",
+      "startCamera": "Turn on camera",
+      "stopCamera": "Pause camera",
+      "uploadImage": "Upload QR photo",
+      "pasteToggle": "Paste QR text",
+      "pasteLabel": "QR code text",
+      "pastePlaceholder": "Paste the text from the shop or clinic QR code",
+      "pasteSubmit": "Use this code",
+      "sampleValid": "Try Hanoi Clinic shop QR",
+      "sampleFixed": "Preview fixed-amount QR error",
+      "cameraReady": "Place the QR code inside the corner guides"
+    },
+    "step2": {
+      "title": "Check the place",
+      "subtitle": "Make sure this is the clinic, school, or shop you want to pay.",
+      "merchantNameLabel": "Place name",
+      "cityLabel": "City",
+      "currencyLabel": "Local currency",
+      "advancedToggle": "Testnet payout options (optional)",
+      "stellarAddressLabel": "Testnet recipient address",
+      "saveToDbLabel": "Save live on Stellar Testnet database (USD only)",
+      "confirmButton": "Yes, this looks right"
+    },
+    "step3": {
+      "title": "How much is the bill?",
+      "subtitle": "Enter the full bill in {currency} and a warm note for your relatives.",
+      "totalLabel": "Total bill amount",
+      "noteLabel": "Note for the family",
+      "notePlaceholder": "For example, Mum's hospital bill",
+      "createButton": "Create family link",
+      "creatingButton": "Creating link..."
+    },
+    "share": {
+      "badge": "Ready to share",
+      "title": "Send this link to your family",
+      "subtitle": "Relatives can open it right from WhatsApp and pay any share they can.",
+      "openBill": "Open bill page",
+      "whatsAppMessage": "Hi family — here is the shared link for {title} ({total}). Every share builds the bridge home: {url}"
+    }
+  },
+  "bill": {
+    "amountLeft": "Left to pay",
+    "totalBill": "Bill total",
+    "paidSummary": "Paid {paid} of {total}",
+    "percentLabel": "{percent}%",
+    "bridgeAria": "Bridge progress: Paid {paid} of {total}, {percent} percent complete",
+    "fullyPaidBanner": "This bill is paid in full. Every stone in the bridge is locked in.",
+    "chooseShare": "Choose a share to pitch in",
+    "quickPicks": {
+      "quarter": "Quarter",
+      "half": "Half",
+      "rest": "The rest",
+      "custom": "Custom"
+    },
+    "payCta": "Pay your share",
+    "payersHeading": "Who has chipped in",
+    "payersEmptyTitle": "No shares paid yet",
+    "payersEmptyBody": "Be the first relative to lay the first stone on the bridge.",
+    "viewReceipt": "Receipt",
+    "status": {
+      "open": "Open",
+      "complete": "Paid in full",
+      "settled": "Settled",
+      "inProgress": "Sending",
+      "pending": "Reserved"
+    }
+  },
+  "paySheet": {
+    "title": "Pay your share",
+    "subtitle": "Towards {merchant}",
+    "stepEmail": {
+      "title": "Sign in to your account",
+      "description": "Use your email so we can send your receipt and keep family payments safe.",
+      "emailLabel": "Your email address",
+      "emailPlaceholder": "minh@family.com",
+      "nameLabel": "Your name (shown to family)",
+      "namePlaceholder": "e.g. Minh in Melbourne",
+      "button": "Continue with email",
+      "signedInAs": "Signed in as {email}"
+    },
+    "stepIdentity": {
+      "title": "One-time identity check",
+      "description": "We do one quick check the first time you send money, so funds always reach the right family bill safely.",
+      "verifiedBadge": "Verified",
+      "pendingBadge": "Checking",
+      "checkButton": "Confirm check"
+    },
+    "stepAmount": {
+      "label": "Your share in {currency}",
+      "usdcCost": "You pay {usdc} digital dollars (USDC)",
+      "feeLine": "Transfer fee: {fee} digital dollars (USDC)",
+      "rateLine": "Rate: 1 USDC = {rate} {currency}",
+      "rateBadge": "Rate within 0.4% of market",
+      "countdownLabel": "Price held for {seconds} seconds",
+      "approveButton": "Approve and pay",
+      "devOptionToggle": "Testnet browser extension option",
+      "connectFreighter": "Use Freighter Testnet account instead"
+    },
+    "stepper": {
+      "locking": "Locking the rate",
+      "signing": "Signing",
+      "sending": "Sending on Stellar",
+      "paying": "Paying the merchant"
+    }
+  },
+  "receipt": {
+    "titlePaid": "Thank you — your share is paid",
+    "titlePending": "Sending your share home",
+    "titleFailed": "This payment could not finish",
+    "amountPaidLabel": "Amount paid",
+    "merchantLabel": "Paid to",
+    "shareOfBillLabel": "Share of this bill",
+    "shareOfBillValue": "{percent}% of {total}",
+    "txIdLabel": "Transaction ID",
+    "viewOnStellarExpert": "View on Stellar Expert",
+    "shareReceipt": "Share receipt",
+    "receiptCopied": "Receipt copied",
+    "paidByLabel": "Paid by"
+  },
+  "bills": {
+    "title": "My bills",
+    "subtitle": "Every family bill you started or pitched in on.",
+    "startNew": "Start a new bill",
+    "emptyTitle": "No bills here yet",
+    "emptyBody": "When you scan a clinic or school QR code, or open a family link, your bills will appear right here.",
+    "paidOf": "{paid} of {total}",
+    "contributorsSingular": "1 relative chipped in",
+    "contributorsCount": "{count} relatives chipped in",
+    "contributorsZero": "Waiting for first share"
+  },
+  "errors": {
+    "quoteExpired": {
+      "title": "Price quote expired",
+      "message": "Your locked exchange rate ran out after 2 minutes so you never pay an unexpected price.",
+      "action": "Get a new price"
+    },
+    "insufficientUsdc": {
+      "title": "Not enough digital dollars (USDC)",
+      "message": "Your account needs {needed} digital dollars (USDC) to cover this share, and your balance is lower right now.",
+      "action": "Add funds"
+    },
+    "kycPending": {
+      "title": "Identity check still finishing",
+      "message": "Your one-time identity check is taking a little extra moment to clear.",
+      "action": "Check again"
+    },
+    "paymentFailed": {
+      "title": "Payment could not go through",
+      "message": "The transfer stopped before reaching the merchant: {reason}",
+      "action": "Try again"
+    },
+    "qrUnsupported": {
+      "title": "QR code not supported",
+      "message": "This code has a fixed amount. Ask for a shop code with no amount.",
+      "action": "Scan another code"
+    },
+    "offline": {
+      "title": "No internet connection",
+      "message": "We cannot reach the network right now. Your bill is safe — reconnect and try again.",
+      "action": "Try again"
+    }
+  },
+  "states": {
+    "loadingLabel": "Loading content",
+    "bridgeLoading": "Preparing bridge progress"
+  },
+  "devSwitcher": {
+    "buttonLabel": "Preview states",
+    "title": "Preview UI state",
+    "subtitle": "Dev-only state switcher across every screen",
+    "options": {
+      "default": "Live / Default",
+      "loading": "Loading skeleton",
+      "empty": "Empty state",
+      "offline": "Offline",
+      "fully_paid": "Fully paid (100%)",
+      "error_quote_expired": "Error: Quote expired",
+      "error_insufficient_usdc": "Error: Not enough USDC",
+      "error_kyc_pending": "Error: Identity check pending",
+      "error_payment_failed": "Error: Payment failed",
+      "error_qr_unsupported": "Error: QR not supported"
+    }
+  }
+}
