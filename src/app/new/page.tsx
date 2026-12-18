@@ -103,7 +103,7 @@ export default function NewBillPage() {
         parsed.verificationSource === 'gaian'
           ? 'Verified via Gaian QR API'
           : parsed.format === 'emvco'
-            ? 'Verified EMVCo VietQR / QR Ph format'
+            ? 'Verified EMVCo VietQR / QR Ph format (Gaian fallback active)'
             : null,
       );
       setStep(2);

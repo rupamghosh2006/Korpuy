@@ -1,9 +1,18 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, Copy, FlaskConical, MessageCircle } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Copy,
+  FlaskConical,
+  MessageCircle,
+  QrCode,
+  ShieldCheck,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+import type { GaianRatesTelemetry } from '@/app/api/rates/route';
 import { AppShell } from '@/components/AppShell';
 import { BridgeProgress } from '@/components/BridgeProgress';
 import { Button, buttonVariants } from '@/components/Button';
@@ -24,6 +33,7 @@ import {
   formatCurrencyAmount,
   type BillViewModel,
 } from '@/lib/mock';
+import type { ReflectorRatesSnapshot } from '@/lib/reflector';
 
 type QuickPick = 'quarter' | 'half' | 'rest' | 'custom';
 
@@ -43,6 +53,33 @@ export function BillDetailClient({
   const [selectedPick, setSelectedPick] = useState<QuickPick>('quarter');
   const [sheetOpen, setSheetOpen] = useState(openPayOnLoad);
   const [customSheetAmount, setCustomSheetAmount] = useState<number>(0);
+  const [railTelemetry, setRailTelemetry] = useState<{
+    gaian?: GaianRatesTelemetry;
+    reflector?: ReflectorRatesSnapshot;
+    ratesPerUsdc?: Record<string, number>;
+  } | null>(null);
+
+  // Fetch live Gaian v2 & Reflector SEP-40 telemetry for live bills
+  useEffect(() => {
+    if (!bill || bill.source !== 'live') return;
+    let cancelled = false;
+    fetch('/api/rates', { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as {
+          gaian?: GaianRatesTelemetry;
+          reflector?: ReflectorRatesSnapshot;
+          ratesPerUsdc?: Record<string, number>;
+        };
+        if (!cancelled) setRailTelemetry(json);
+      })
+      .catch(() => {
+        // Non-blocking telemetry lookup
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bill?.slug, bill?.source]);
 
   // Poll live Neon Postgres bills every 4 seconds while open
   useEffect(() => {
@@ -163,12 +200,58 @@ export function BillDetailClient({
               </Link>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 rounded-[14px] border border-[#BDE0E4] bg-[#E6F4F5] px-3.5 py-2 text-xs font-semibold text-[#0A5A62] dark:border-[#1F5E66] dark:bg-[#13353D] dark:text-[#6ED6DF]">
-              <span className="inline-flex items-center gap-1.5">
-                <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Live on Stellar Testnet + Fystack MPC</span>
-              </span>
-              <span className="font-mono text-[11px]">{effectiveBill.currency} / USDC</span>
+            <div className="space-y-2 rounded-[14px] border border-[#BDE0E4] bg-[#E6F4F5] px-3.5 py-2.5 text-xs text-[#0A5A62] dark:border-[#1F5E66] dark:bg-[#13353D] dark:text-[#6ED6DF]">
+              <div className="flex items-center justify-between gap-2 font-semibold">
+                <span className="inline-flex items-center gap-1.5">
+                  <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Live on Stellar Testnet + Fystack MPC</span>
+                </span>
+                <span className="font-mono text-[11px]">
+                  {effectiveBill.qrRail?.label ?? `${effectiveBill.currency} / USDC`}
+                </span>
+              </div>
+
+              {effectiveBill.qrRail?.format === 'emvco' || effectiveBill.currency !== 'USD' ? (
+                <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#BDE0E4]/80 pt-2 text-[11px] dark:border-[#1F5E66]">
+                  <span className="inline-flex items-center gap-1 font-medium">
+                    <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {effectiveBill.qrRail?.label ?? 'Local QR'}{' '}
+                      {effectiveBill.qrRail && !effectiveBill.qrRail.hasFixedAmount
+                        ? '· Open-amount parsed'
+                        : ''}
+                    </span>
+                  </span>
+
+                  {railTelemetry?.gaian ? (
+                    <span
+                      className={
+                        railTelemetry.gaian.status === 'live'
+                          ? 'inline-flex items-center gap-1 rounded-full bg-[#EAF6EE] px-2 py-0.5 font-semibold text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]'
+                          : 'inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 font-semibold text-[#1B2433] dark:bg-[#1A2230] dark:text-[#D5DCE6]'
+                      }
+                    >
+                      <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>
+                        {railTelemetry.gaian.status === 'live'
+                          ? `Gaian v2 Live · 1 USDC = ${(
+                              railTelemetry.ratesPerUsdc?.[effectiveBill.currency] ??
+                              effectiveBill.usdcRate
+                            ).toLocaleString('en-US')} ${effectiveBill.currency}`
+                          : `Gaian v2 SDK${
+                              railTelemetry.gaian.upstreamStatusCode
+                                ? ` (Sandbox ${railTelemetry.gaian.upstreamStatusCode})`
+                                : ''
+                            } · EMVCo + Fystack active`}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="font-mono text-[10px] opacity-80">
+                      Checking Gaian v2 &amp; Reflector…
+                    </span>
+                  )}
+                </div>
+              ) : null}
             </div>
           )}
 

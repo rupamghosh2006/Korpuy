@@ -18,6 +18,7 @@ import {
   verifySubmittedHorizonDepositTx,
 } from './horizon-verify';
 import { formatMinorUnits, getCurrencyDecimals, majorAmountToMinorUnits, parseDecimalToMinorUnits } from './money';
+import { parsePaymentQrLocally } from './qr-parser';
 import {
   evaluateReflectorMarketGuard,
   getReflectorTestnetRates,
@@ -66,6 +67,38 @@ export interface PublicPaymentItem {
   createdAt: string;
 }
 
+export interface QrRailMetadata {
+  format: 'emvco' | 'stellar_sep0007' | 'korpuy';
+  label: string;
+  country: string;
+  currency: string;
+  hasFixedAmount: boolean;
+}
+
+export function summarizeQrRail(qrString: string | null | undefined): QrRailMetadata | null {
+  if (!qrString) return null;
+  const parsed = parsePaymentQrLocally(qrString);
+  if (parsed.format === 'unknown') return null;
+
+  let label = 'Merchant QR';
+  if (parsed.format === 'emvco') {
+    if (parsed.country === 'VN') label = 'VietQR (EMVCo)';
+    else if (parsed.country === 'PH') label = 'QR Ph (EMVCo)';
+    else if (parsed.country === 'BR') label = 'PIX (EMVCo)';
+    else label = 'EMVCo QR';
+  } else if (parsed.format === 'stellar_sep0007') {
+    label = 'Stellar SEP-0007';
+  }
+
+  return {
+    format: parsed.format,
+    label,
+    country: parsed.country,
+    currency: parsed.currency,
+    hasFixedAmount: parsed.hasFixedAmount,
+  };
+}
+
 export interface PublicBillDetail {
   id: string;
   token: string;
@@ -81,6 +114,7 @@ export interface PublicBillDetail {
   depositAddress: string;
   status: BillStatus;
   createdAt: string;
+  qrRail?: QrRailMetadata | null | undefined;
   completedMinor: string;
   completedFormatted: string;
   reservedMinor: string;
@@ -257,6 +291,7 @@ export async function getBillByToken(token: string): Promise<PublicBillDetail | 
       token: bills.token,
       title: bills.title,
       note: bills.note,
+      qrString: bills.qrString,
       merchantName: bills.merchantName,
       merchantAddress: bills.merchantAddress,
       country: bills.country,
@@ -312,6 +347,7 @@ export async function getBillByToken(token: string): Promise<PublicBillDetail | 
     depositAddress: bill.depositAddress,
     status: bill.status,
     createdAt: bill.createdAt.toISOString(),
+    qrRail: summarizeQrRail(bill.qrString),
     completedMinor: summary.completedMinor.toString(),
     completedFormatted: formatMinorUnits(summary.completedMinor, decimals),
     reservedMinor: (summary.pendingOutcomeMinor + summary.activeReservedMinor).toString(),
@@ -930,11 +966,10 @@ export async function getPaymentStatusWithSync(paymentId: string): Promise<Recei
           let payoutAmountUsdc = row.usdcAmount;
           let payoutNotes = `Korpuy share ${row.id.slice(0, 8)} (memo ${row.memo})`;
 
-          // Optional Gaian local QR payout routing when bill stores an EMVCo QR and GAIAN_USER_ID is configured
+          // Optional Gaian local QR payout routing when bill stores an EMVCo QR and Gaian API keys are configured
           const gaianUserId = process.env.GAIAN_USER_ID?.trim();
           if (
             row.qrString?.startsWith('000201') &&
-            gaianUserId &&
             process.env.GAIAN_API_KEY?.trim() &&
             process.env.GAIAN_API_SECRET?.trim()
           ) {
@@ -946,7 +981,7 @@ export async function getPaymentStatusWithSync(paymentId: string): Promise<Recei
                 amount: majorAmt,
                 country: row.country,
                 fromAddress: row.payerAddress,
-                userId: gaianUserId,
+                ...(gaianUserId ? { userId: gaianUserId } : { walletAddress: row.payerAddress }),
               });
               const gOrder = await gaian.placeOrderStellar({
                 quoteId: gQuote.quoteId,

@@ -22,6 +22,7 @@ import { verifySignedDepositXdrOwnership } from '../src/lib/horizon-verify';
 import {
   KorpuyAppError,
   assertReflectorWithinMarketThreshold,
+  summarizeQrRail,
 } from '../src/lib/korpuy-service';
 import { parsePaymentQrLocally } from '../src/lib/qr-parser';
 import {
@@ -258,4 +259,21 @@ test('assertReflectorWithinMarketThreshold allows healthy quotes and rolls back 
     },
   );
   assert.match(rolledBackReason ?? '', /1\.5% spread/);
+});
+
+test('summarizeQrRail extracts safe EMVCo VietQR/QR Ph metadata without exposing raw qrString', () => {
+  const viet = summarizeQrRail(
+    '00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B',
+  );
+  assert.deepEqual(viet, {
+    format: 'emvco',
+    label: 'VietQR (EMVCo)',
+    country: 'VN',
+    currency: 'VND',
+    hasFixedAmount: false,
+  });
+  assert.equal('rawText' in (viet ?? {}), false);
+
+  assert.equal(summarizeQrRail(null), null);
+  assert.equal(summarizeQrRail('plain unknown string'), null);
 });

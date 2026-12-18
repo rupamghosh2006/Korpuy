@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
+import type { GaianRatesTelemetry } from '@/app/api/rates/route';
 import { AmountInput } from '@/components/AmountInput';
 import { Button, buttonVariants } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -83,8 +84,9 @@ export function PaySheet({
   const [readiness, setReadiness] = useState<WalletReadiness | null>(null);
   const [checkingWallet, setCheckingWallet] = useState<boolean>(false);
 
-  // Live Reflector SEP-40 Oracle state
+  // Live Reflector SEP-40 Oracle & Gaian v2 state
   const [reflectorRates, setReflectorRates] = useState<ReflectorRatesSnapshot | null>(null);
+  const [gaianTelemetry, setGaianTelemetry] = useState<GaianRatesTelemetry | null>(null);
   const [liveRatesMap, setLiveRatesMap] = useState<Record<string, number> | null>(null);
 
   // Active server-side reservation (120s TTL + unsigned XDR)
@@ -206,15 +208,17 @@ export function PaySheet({
 
     if (bill.source !== 'live') return;
 
-    // Fetch live Reflector SEP-40 Testnet price feed
+    // Fetch live Reflector SEP-40 Testnet price feed & Gaian v2 corridor status
     fetch('/api/rates', { cache: 'no-store' })
       .then(async (r) => {
         if (!r.ok) return;
         const json = (await r.json()) as {
           reflector?: ReflectorRatesSnapshot;
+          gaian?: GaianRatesTelemetry;
           ratesPerUsdc?: Record<string, number>;
         };
         if (json.reflector) setReflectorRates(json.reflector);
+        if (json.gaian) setGaianTelemetry(json.gaian);
         if (json.ratesPerUsdc) setLiveRatesMap(json.ratesPerUsdc);
       })
       .catch(() => {
@@ -802,6 +806,24 @@ export function PaySheet({
                       {m.paySheet.stepAmount.rateBadge}
                     </span>
                   )}
+
+                  {(bill.qrRail?.format === 'emvco' || bill.currency !== 'USD') && gaianTelemetry ? (
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        gaianTelemetry.status === 'live'
+                          ? 'bg-[#EAF6EE] text-[#1E6B42] dark:bg-[#133324] dark:text-[#7CE0A6]'
+                          : 'bg-[#E6F4F5] text-[#0A5A62] dark:bg-[#13353D] dark:text-[#6ED6DF]'
+                      }`}
+                    >
+                      {gaianTelemetry.status === 'live'
+                        ? `Gaian v2 Live · ${bill.qrRail?.label ?? 'Local QR'} FX`
+                        : `Gaian v2 · ${bill.qrRail?.label ?? 'EMVCo'} + Fystack Rail${
+                            gaianTelemetry.upstreamStatusCode
+                              ? ` (Sandbox ${gaianTelemetry.upstreamStatusCode})`
+                              : ''
+                          }`}
+                    </span>
+                  ) : null}
 
                   {reservation ? (
                     <p className="font-mono text-[11px] text-[#0E7C86] dark:text-[#45BFC9]">

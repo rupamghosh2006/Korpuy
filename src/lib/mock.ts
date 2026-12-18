@@ -28,6 +28,14 @@ export interface BillShare {
   errorMessage?: string | undefined;
 }
 
+export interface BillQrRail {
+  format: string;
+  label: string;
+  country: string;
+  currency: string;
+  hasFixedAmount: boolean;
+}
+
 export interface BillViewModel {
   slug: string;
   source: 'mock' | 'live';
@@ -40,6 +48,7 @@ export interface BillViewModel {
   totalAmount: number;
   usdcRate: number; // local units per 1 USDC
   note?: string | undefined;
+  qrRail?: BillQrRail | null | undefined;
   targetShares: number;
   status: 'open' | 'complete';
   verifiedMerchant: boolean;

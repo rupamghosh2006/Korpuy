@@ -77,6 +77,7 @@ export function publicBillToViewModel(bill: PublicBillDetail): BillViewModel {
     totalAmount: Number(bill.totalFormatted),
     usdcRate: meta.defaultRatePerUsdc,
     ...(bill.note ? { note: bill.note } : {}),
+    ...(bill.qrRail ? { qrRail: bill.qrRail } : {}),
     targetShares: bill.targetShares,
     status: bill.status === 'complete' ? 'complete' : 'open',
     verifiedMerchant: true,
