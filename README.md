@@ -57,6 +57,7 @@ Built for the **Build Your Bridge** hackathon (**Payments & Remittances** & **St
 | **Demo Video** | [youtu.be/2bAyUXEHisc](https://youtu.be/2bAyUXEHisc) | 3:23 English walkthrough of Korpuy |
 | **Live Settled USD Receipt** | [San Mateo Clinic Receipt](https://korpuy.vercel.app/b/san-mateo-clinic/receipt/ee6b3446-f424-4ad7-ad14-1055961feb23) | On-chain USD receipt proof on Stellar Testnet |
 | **Live Settled VND VietQR Receipt** | [Hanoi VietQR Receipt](https://korpuy.vercel.app/b/hanoi-vietqr/receipt/bb76b1c9-ed21-440b-9735-f3c79961afc8) | On-chain VND VietQR receipt proof (EMVCo + Reflector + Fystack) |
+| **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) | System topology, sequence flow, state machine, and ER diagrams |
 | **Security Policy** | [SECURITY.md](SECURITY.md) | Private vulnerability reporting and runtime guardrails |
 | **License** | [LICENSE](LICENSE) | MIT License |
 
@@ -129,6 +130,8 @@ Korpuy turns one bill into a single shared link:
 ---
 
 ## Architecture & Stellar Ecosystem Tools
+
+> See **[ARCHITECTURE.md](ARCHITECTURE.md)** for full Mermaid system topology, live payment sequence diagrams, reservation state machine, ER database schema, and API reference.
 
 | Layer | Technology | Role in Korpuy |
 | --- | --- | --- |
