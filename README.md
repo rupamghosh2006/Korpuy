@@ -35,6 +35,18 @@
   </a>
 </p>
 
+<p align="center">
+  <strong>Quick Navigation:</strong>
+  <a href="#demo-video">Demo Video</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#what-it-solves">What It Solves</a> ·
+  <a href="#architecture--stellar-ecosystem-tools">Architecture</a> ·
+  <a href="#routes--screens">Routes &amp; Screens</a> ·
+  <a href="#local-setup--quickstart">Quickstart</a> ·
+  <a href="#tests--verification-scripts">Tests</a> ·
+  <a href="#safety--security-guardrails">Security</a>
+</p>
+
 Korpuy is a calm, mobile-first web app where relatives abroad split and settle one bill back home together in Circle Testnet USDC on Stellar. Someone at home scans a clinic or school QR code and shares a link on WhatsApp; relatives open the link, see live bridge progress, reserve a share under a database lock, and settle transparently on Stellar Testnet.
 
 Built for the **Build Your Bridge** hackathon (**Payments & Remittances** & **Stellar Payments with Fystack & Gaian** tracks).
