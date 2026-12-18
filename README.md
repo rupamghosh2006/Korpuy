@@ -57,6 +57,14 @@ Built for the **Build Your Bridge** hackathon (**Payments & Remittances** & **St
   </tr>
 </table>
 
+### Fystack MPC Custody Proof (Enterprise Sandbox)
+
+Live `Confirmed` Stellar Testnet USDC deposit (`GAJDI3UZ... -> GCOQOKL6...25XMY`) and policy auto-approved `API key` payout (`GCOQOKL6...25XMY -> GB6FRXPU...SKSDRHTE`) pairs inside `Korpuy Phase 1 Bridge Wallet`:
+
+<p align="center">
+  <img src="docs/screenshots/07-fystack-transactions.png" alt="Fystack Enterprise Sandbox transactions showing confirmed Stellar Testnet USDC deposits and API key payouts" width="860" />
+</p>
+
 ---
 
 ## What It Solves
