@@ -7,7 +7,8 @@ Korpuy is a calm, mobile-first web app where relatives abroad split and settle o
 Built for the **Build Your Bridge** hackathon (**Payments & Remittances** & **Stellar Payments with Fystack & Gaian** tracks).
 
 **Live Demo:** https://korpuy.vercel.app  
-**Live Settled Receipt (On-Chain Proof):** https://korpuy.vercel.app/b/san-mateo-clinic/receipt/ee6b3446-f424-4ad7-ad14-1055961feb23
+**Live Settled USD Receipt (On-Chain Proof):** https://korpuy.vercel.app/b/san-mateo-clinic/receipt/ee6b3446-f424-4ad7-ad14-1055961feb23  
+**Live Settled VND VietQR Receipt (On-Chain Proof):** https://korpuy.vercel.app/b/hanoi-vietqr/receipt/bb76b1c9-ed21-440b-9735-f3c79961afc8
 
 ---
 
