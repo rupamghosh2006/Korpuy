@@ -13,7 +13,7 @@ const createBillSchema = z.object({
   merchantName: z.string().trim().min(2, 'Enter merchant or recipient name').max(140),
   merchantAddress: z.string().trim().min(56, 'Enter valid Stellar G... address').max(56),
   country: z.string().trim().min(2).max(8).default('US'),
-  currency: z.enum(['USD']).default('USD'),
+  currency: z.enum(['USD', 'VND', 'PHP']).default('USD'),
   totalAmount: z
     .string()
     .trim()

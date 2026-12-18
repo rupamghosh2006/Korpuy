@@ -10,13 +10,15 @@ import {
   summarizeBillPayments,
   validateShareReservationAmount,
 } from './bill-math';
-import { loadFystackServerConfig } from './env';
+import { loadFystackServerConfig, loadGaianServerConfig } from './env';
 import { FystackClient } from './fystack';
+import { KorpuyGaianClient } from './gaian';
 import {
   verifySignedDepositXdrOwnership,
   verifySubmittedHorizonDepositTx,
 } from './horizon-verify';
 import { formatMinorUnits, getCurrencyDecimals, majorAmountToMinorUnits, parseDecimalToMinorUnits } from './money';
+import { getReflectorTestnetRates, type ReflectorRatesSnapshot } from './reflector';
 import {
   buildUnsignedStellarUsdcPaymentXdr,
   checkTestnetWalletReadiness,
@@ -184,7 +186,7 @@ export async function createBill(input: {
   merchantName: string;
   merchantAddress: string;
   country: string;
-  currency: 'USD';
+  currency: 'USD' | 'VND' | 'PHP';
   totalMajor: string;
   targetShares: number;
 }): Promise<{ token: string; id: string }> {
@@ -198,7 +200,7 @@ export async function createBill(input: {
   }
   const usdcStroops = billMinorToUsdcStroops(totalMinor, input.currency);
   if (usdcStroops < 1_000_000n) {
-    throw new KorpuyAppError('Minimum bill total is 0.10 USD (0.10 USDC)', 400);
+    throw new KorpuyAppError('Minimum bill total is 0.10 USDC equivalent', 400);
   }
 
   // Verify merchant Stellar Testnet account exists and can receive Circle USDC
@@ -414,6 +416,7 @@ export interface ReservePaymentResult {
   unsignedXdr: string | null;
   txHash: string | null;
   expiresAt: string;
+  reflector?: ReflectorRatesSnapshot | undefined;
 }
 
 /**
@@ -644,6 +647,7 @@ export async function reserveAndBuildPayment(input: {
     });
 
     const newExpiry = new Date(built.maxTime * 1000);
+    const reflectorSnap = await getReflectorTestnetRates().catch(() => undefined);
     await db
       .update(payments)
       .set({
@@ -668,6 +672,7 @@ export async function reserveAndBuildPayment(input: {
       unsignedXdr: built.xdr,
       txHash: null,
       expiresAt: newExpiry.toISOString(),
+      ...(reflectorSnap ? { reflector: reflectorSnap } : {}),
     };
   } catch (err) {
     if (err instanceof KorpuyAppError) throw err;
@@ -804,9 +809,11 @@ export async function getPaymentStatusWithSync(paymentId: string): Promise<Recei
       updatedAt: payments.updatedAt,
       billToken: bills.token,
       billTitle: bills.title,
+      qrString: bills.qrString,
       merchantName: bills.merchantName,
       merchantAddress: bills.merchantAddress,
       fystackWalletId: bills.fystackWalletId,
+      country: bills.country,
       currency: bills.currency,
       totalMinor: bills.totalMinor,
     })
@@ -874,12 +881,46 @@ export async function getPaymentStatusWithSync(paymentId: string): Promise<Recei
       if (claimed.length > 0) {
         currentStatus = 'processing';
         try {
+          let payoutRecipient = row.merchantAddress;
+          let payoutAmountUsdc = row.usdcAmount;
+          let payoutNotes = `Korpuy share ${row.id.slice(0, 8)} (memo ${row.memo})`;
+
+          // Optional Gaian local QR payout routing when bill stores an EMVCo QR and GAIAN_USER_ID is configured
+          const gaianUserId = process.env.GAIAN_USER_ID?.trim();
+          if (
+            row.qrString?.startsWith('000201') &&
+            gaianUserId &&
+            process.env.GAIAN_API_KEY?.trim() &&
+            process.env.GAIAN_API_SECRET?.trim()
+          ) {
+            try {
+              const gaian = new KorpuyGaianClient(loadGaianServerConfig(process.env));
+              const majorAmt = Number(formatMinorUnits(row.amountMinor, getCurrencyDecimals(row.currency)));
+              const gQuote = await gaian.quoteStellar({
+                qrString: row.qrString,
+                amount: majorAmt,
+                country: row.country,
+                fromAddress: row.payerAddress,
+                userId: gaianUserId,
+              });
+              const gOrder = await gaian.placeOrderStellar({
+                quoteId: gQuote.quoteId,
+                sourceAsset: 'USDC',
+              });
+              payoutRecipient = gOrder.depositAddress;
+              payoutAmountUsdc = gOrder.settlementAmount;
+              payoutNotes = `Korpuy Gaian ${gOrder.orderId} (${gOrder.memo ?? row.memo})`;
+            } catch {
+              // Gracefully fall back to direct Fystack MPC settlement if Gaian Sandbox fails or returns 5xx
+            }
+          }
+
           const wdRes = await fystack.requestWithdrawal({
             walletId: row.fystackWalletId,
             assetId: ids.usdcAssetId,
-            amount: row.usdcAmount,
-            recipientAddress: row.merchantAddress,
-            notes: `Korpuy share ${row.id.slice(0, 8)} (memo ${row.memo})`,
+            amount: payoutAmountUsdc,
+            recipientAddress: payoutRecipient,
+            notes: payoutNotes,
             idempotencyKey: row.idempotencyKey,
           });
           currentOrderId = wdRes.withdrawal.id;

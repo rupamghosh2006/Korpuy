@@ -22,70 +22,19 @@ import { usePreviewState } from '@/components/PreviewStateContext';
 import { SkeletonBox } from '@/components/Skeletons';
 import { formatMessage, getMessages } from '@/lib/i18n';
 import {
+  CURRENCY_META,
   MOCK_QR_PRESETS,
   VERIFIED_DEMO_STELLAR_ADDRESS,
   formatCurrencyAmount,
 } from '@/lib/mock';
+import { parsePaymentQrLocally } from '@/lib/qr-parser';
 import { cn } from '@/lib/utils';
 
 type Step = 1 | 2 | 3 | 'share';
+type LiveCurrency = 'USD' | 'VND' | 'PHP';
 
-interface DecodedShopQr {
-  rawText: string;
-  merchantName: string;
-  city: string;
-  stellarAddress: string;
-  hasFixedAmount: boolean;
-}
-
-function parseShopQr(rawText: string): DecodedShopQr {
-  const trimmed = rawText.trim();
-  const base: DecodedShopQr = {
-    rawText: trimmed,
-    merchantName: 'San Mateo Community Clinic',
-    city: 'San Mateo, US',
-    stellarAddress: VERIFIED_DEMO_STELLAR_ADDRESS,
-    hasFixedAmount: false,
-  };
-
-  if (!trimmed) return base;
-
-  if (
-    trimmed.toLowerCase().startsWith('web+stellar:') ||
-    trimmed.toLowerCase().startsWith('korpuy://')
-  ) {
-    try {
-      const normalized = trimmed
-        .replace(/^[a-z0-9+.-]+:\/\//i, 'https://korpuy.invalid/')
-        .replace(/^web\+stellar:/i, 'https://stellar.invalid/');
-      const u = new URL(normalized);
-      const amountParam = u.searchParams.get('amount')?.trim();
-      if (amountParam && Number(amountParam) > 0) {
-        base.hasFixedAmount = true;
-      }
-      const nameParam = u.searchParams.get('name')?.trim();
-      const cityParam = u.searchParams.get('city')?.trim();
-      const destParam = u.searchParams.get('dest')?.trim() || u.searchParams.get('destination')?.trim();
-
-      if (nameParam) base.merchantName = nameParam;
-      if (cityParam) base.city = cityParam;
-      if (destParam && /^G[A-Z2-7]{55}$/.test(destParam)) base.stellarAddress = destParam;
-      return base;
-    } catch {
-      // Fallback regex parsing below
-    }
-  }
-
-  if (/\bamount\s*[=:]\s*\d+/i.test(trimmed)) {
-    base.hasFixedAmount = true;
-  }
-
-  const gMatch = trimmed.match(/\b(G[A-Z2-7]{55})\b/);
-  if (gMatch?.[1]) {
-    base.stellarAddress = gMatch[1];
-  }
-  return base;
-}
+const SAMPLE_VIETQR =
+  '00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B';
 
 export default function NewBillPage() {
   const m = getMessages();
@@ -97,9 +46,13 @@ export default function NewBillPage() {
   const [pastedQr, setPastedQr] = useState('');
   const [qrRawText, setQrRawText] = useState('');
   const [qrUnsupported, setQrUnsupported] = useState(false);
+  const [parsingQr, setParsingQr] = useState(false);
+  const [qrVerificationNote, setQrVerificationNote] = useState<string | null>(null);
 
   const [merchantName, setMerchantName] = useState('San Mateo Community Clinic');
   const [city, setCity] = useState('San Mateo, US');
+  const [currency, setCurrency] = useState<LiveCurrency>('USD');
+  const [country, setCountry] = useState('US');
   const [stellarAddress, setStellarAddress] = useState(VERIFIED_DEMO_STELLAR_ADDRESS);
 
   const [totalAmount, setTotalAmount] = useState('3.00');
@@ -113,20 +66,49 @@ export default function NewBillPage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const applyQrText = useCallback((raw: string) => {
-    const parsed = parseShopQr(raw);
-    setQrRawText(parsed.rawText);
-    if (parsed.hasFixedAmount) {
-      setQrUnsupported(true);
-      setCameraActive(false);
-      return;
-    }
-    setQrUnsupported(false);
-    setMerchantName(parsed.merchantName);
-    setCity(parsed.city);
-    setStellarAddress(parsed.stellarAddress);
+  const applyQrText = useCallback(async (raw: string) => {
+    setParsingQr(true);
     setCameraActive(false);
-    setStep(2);
+    try {
+      const res = await fetch('/api/qr/parse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ qrString: raw }),
+      });
+
+      const parsed = res.ok
+        ? ((await res.json()) as ReturnType<typeof parsePaymentQrLocally> & {
+            verificationSource?: string;
+          })
+        : { ...parsePaymentQrLocally(raw), verificationSource: 'local' };
+
+      setQrRawText(parsed.rawText);
+      if (parsed.hasFixedAmount) {
+        setQrUnsupported(true);
+        return;
+      }
+
+      setQrUnsupported(false);
+      setMerchantName(parsed.merchantName);
+      setCity(parsed.city);
+      setCountry(parsed.country);
+
+      const nextCur: LiveCurrency =
+        parsed.currency === 'VND' ? 'VND' : parsed.currency === 'PHP' ? 'PHP' : 'USD';
+      setCurrency(nextCur);
+      setTotalAmount(nextCur === 'VND' ? '250000' : nextCur === 'PHP' ? '500.00' : '3.00');
+      setStellarAddress(parsed.stellarAddress);
+      setQrVerificationNote(
+        parsed.verificationSource === 'gaian'
+          ? 'Verified via Gaian QR API'
+          : parsed.format === 'emvco'
+            ? 'Verified EMVCo VietQR / QR Ph format'
+            : null,
+      );
+      setStep(2);
+    } finally {
+      setParsingQr(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -168,7 +150,7 @@ export default function NewBillPage() {
               const imgData = ctx.getImageData(0, 0, canvasEl.width, canvasEl.height);
               const decoded = jsQR(imgData.data, imgData.width, imgData.height);
               if (decoded?.data) {
-                applyQrText(decoded.data);
+                void applyQrText(decoded.data);
                 return;
               }
             }
@@ -206,7 +188,7 @@ export default function NewBillPage() {
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const decoded = jsQR(data.data, data.width, data.height);
       if (decoded?.data) {
-        applyQrText(decoded.data);
+        void applyQrText(decoded.data);
       } else {
         showToast('No QR found in image — paste QR text instead.', 'info');
         setShowPasteBox(true);
@@ -222,10 +204,13 @@ export default function NewBillPage() {
     setReadinessSteps([]);
 
     const numericTotal = Number(totalAmount.replace(/,/g, '').trim());
-    if (!Number.isFinite(numericTotal) || numericTotal < 0.1) {
-      setSubmitError('Minimum live bill total is $0.10 USD (0.10 USDC).');
+    if (!Number.isFinite(numericTotal) || numericTotal <= 0) {
+      setSubmitError('Enter a valid total bill amount.');
       return;
     }
+
+    const formattedAmount =
+      currency === 'VND' ? String(Math.round(numericTotal)) : numericTotal.toFixed(2);
 
     setSubmitting(true);
     try {
@@ -236,12 +221,12 @@ export default function NewBillPage() {
           title: note.trim() || `${merchantName.trim()} bill`,
           merchantName: merchantName.trim(),
           merchantAddress: stellarAddress.trim(),
-          totalAmount: numericTotal.toFixed(2),
+          totalAmount: formattedAmount,
           targetShares,
           note: note.trim() || undefined,
           qrString: qrRawText || undefined,
-          currency: 'USD',
-          country: 'US',
+          currency,
+          country,
         }),
       });
       const json = (await res.json()) as {
@@ -274,7 +259,7 @@ export default function NewBillPage() {
         : '';
 
   const numericTotal = Number(totalAmount.replace(/,/g, '').trim()) || 0;
-  const formattedTotal = formatCurrencyAmount(numericTotal, 'USD');
+  const formattedTotal = formatCurrencyAmount(numericTotal, currency);
   const whatsAppText = formatMessage(m.newBill.share.whatsAppMessage, {
     title: note.trim() || merchantName,
     total: formattedTotal,
@@ -295,7 +280,6 @@ export default function NewBillPage() {
         <ErrorState kind="offline" onAction={() => setPreviewState('default')} />
       ) : (
         <div className="space-y-5">
-          {/* 3-Step progress dots */}
           {step !== 'share' ? (
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[#5B6472]">
@@ -319,7 +303,6 @@ export default function NewBillPage() {
             </div>
           ) : null}
 
-          {/* STEP 1: Camera viewfinder + Paste QR */}
           {step === 1 ? (
             <section className="space-y-4">
               <div className="space-y-1">
@@ -352,12 +335,11 @@ export default function NewBillPage() {
                     <div className="flex flex-col items-center gap-2.5 px-6 text-center text-white/90">
                       <QrCode className="h-10 w-10 text-[#F2A93B]" aria-hidden="true" />
                       <p className="text-xs font-medium text-white/85">
-                        {m.newBill.step1.cameraReady}
+                        {parsingQr ? 'Checking QR with Gaian & EMVCo...' : m.newBill.step1.cameraReady}
                       </p>
                     </div>
                   )}
 
-                  {/* 4 Corner guides */}
                   <div className="pointer-events-none absolute inset-6" aria-hidden="true">
                     <span className="absolute top-0 left-0 h-7 w-7 rounded-tl-xl border-t-[3px] border-l-[3px] border-[#0E7C86]" />
                     <span className="absolute top-0 right-0 h-7 w-7 rounded-tr-xl border-t-[3px] border-r-[3px] border-[#0E7C86]" />
@@ -420,8 +402,8 @@ export default function NewBillPage() {
                     <Button
                       variant="secondary"
                       fullWidth
-                      disabled={pastedQr.trim().length === 0}
-                      onClick={() => applyQrText(pastedQr)}
+                      disabled={parsingQr || pastedQr.trim().length === 0}
+                      onClick={() => void applyQrText(pastedQr)}
                     >
                       {m.newBill.step1.pasteSubmit}
                     </Button>
@@ -430,22 +412,30 @@ export default function NewBillPage() {
               </div>
 
               <div className="space-y-2 rounded-[16px] border border-[#E5DDD0] bg-[#F5EFE4]/70 p-3.5">
-                <p className="text-xs font-semibold text-[#5B6472]">Quick Testnet options</p>
+                <p className="text-xs font-semibold text-[#5B6472]">Quick Testnet QR samples</p>
                 <div className="flex flex-wrap gap-2">
+                  <Chip interactive onClick={() => void applyQrText(SAMPLE_VIETQR)}>
+                    Try Hanoi VietQR (VND)
+                  </Chip>
                   <Chip
                     interactive
                     onClick={() => {
+                      setQrRawText('');
+                      setQrVerificationNote(null);
                       setMerchantName('San Mateo Community Clinic');
                       setCity('San Mateo, US');
+                      setCountry('US');
+                      setCurrency('USD');
+                      setTotalAmount('3.00');
                       setStellarAddress(VERIFIED_DEMO_STELLAR_ADDRESS);
                       setStep(2);
                     }}
                   >
-                    Use verified Testnet clinic
+                    Use US clinic (USD)
                   </Chip>
                   <Chip
                     interactive
-                    onClick={() => applyQrText(MOCK_QR_PRESETS.fixedAmountQr.rawText)}
+                    onClick={() => void applyQrText(MOCK_QR_PRESETS.fixedAmountQr.rawText)}
                   >
                     {m.newBill.step1.sampleFixed}
                   </Chip>
@@ -454,7 +444,6 @@ export default function NewBillPage() {
             </section>
           ) : null}
 
-          {/* STEP 2: Confirm merchant & Stellar Testnet recipient */}
           {step === 2 ? (
             <section className="space-y-4">
               <div className="space-y-1">
@@ -464,12 +453,18 @@ export default function NewBillPage() {
                 <p className="text-sm text-[#5B6472]">{m.newBill.step2.subtitle}</p>
               </div>
 
-              <MerchantCard merchantName={merchantName} city={city} currency="USD" verified />
+              <MerchantCard
+                merchantName={merchantName}
+                city={city}
+                currency={currency}
+                note={qrVerificationNote ?? undefined}
+                verified
+              />
 
               <div className="space-y-3.5 rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.05)]">
                 <div className="rounded-xl border border-[#BDE0E4] bg-[#E6F4F5]/70 px-3 py-2.5 text-xs text-[#0A5A62]">
                   <strong>Live Stellar Testnet + Fystack MPC:</strong> Saves to Neon Postgres and
-                  settles Circle Testnet USDC to the recipient below.
+                  settles Circle Testnet USDC on-chain.
                 </div>
 
                 <div>
@@ -487,19 +482,48 @@ export default function NewBillPage() {
                   />
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="merchant-city"
-                    className="block text-sm font-semibold text-[#1B2433]"
-                  >
-                    {m.newBill.step2.cityLabel}
-                  </label>
-                  <input
-                    id="merchant-city"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="merchant-city"
+                      className="block text-sm font-semibold text-[#1B2433]"
+                    >
+                      {m.newBill.step2.cityLabel}
+                    </label>
+                    <input
+                      id="merchant-city"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="merchant-currency"
+                      className="block text-sm font-semibold text-[#1B2433]"
+                    >
+                      {m.newBill.step2.currencyLabel}
+                    </label>
+                    <select
+                      id="merchant-currency"
+                      value={currency}
+                      onChange={(e) => {
+                        const nextCur = e.target.value as LiveCurrency;
+                        setCurrency(nextCur);
+                        setCountry(nextCur === 'VND' ? 'VN' : nextCur === 'PHP' ? 'PH' : 'US');
+                        setCity(CURRENCY_META[nextCur].cityDefault);
+                        setTotalAmount(
+                          nextCur === 'VND' ? '250000' : nextCur === 'PHP' ? '500.00' : '3.00',
+                        );
+                      }}
+                      className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3 py-2 text-[15px] font-medium text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
+                    >
+                      <option value="USD">USD ($)</option>
+                      <option value="VND">VND (₫)</option>
+                      <option value="PHP">PHP (₱)</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>
@@ -546,7 +570,6 @@ export default function NewBillPage() {
             </section>
           ) : null}
 
-          {/* STEP 3: Amount & note -> Live Neon + Fystack creation */}
           {step === 3 ? (
             <form onSubmit={handleCreateBill} className="space-y-4">
               <div className="space-y-1">
@@ -554,7 +577,7 @@ export default function NewBillPage() {
                   {m.newBill.step3.title}
                 </h1>
                 <p className="text-sm text-[#5B6472]">
-                  {formatMessage(m.newBill.step3.subtitle, { currency: 'USD / USDC' })}
+                  {formatMessage(m.newBill.step3.subtitle, { currency })}
                 </p>
               </div>
 
@@ -564,8 +587,12 @@ export default function NewBillPage() {
                   label={m.newBill.step3.totalLabel}
                   value={totalAmount}
                   onChange={setTotalAmount}
-                  currency="USD"
-                  helperText="1.00 USD = 1.00 Circle Testnet USDC on Stellar"
+                  currency={currency}
+                  helperText={
+                    currency === 'USD'
+                      ? '1.00 USD = 1.00 Circle Testnet USDC on Stellar'
+                      : `Settled on Stellar Testnet in USDC (1 USDC = ${CURRENCY_META[currency].defaultRatePerUsdc.toLocaleString('en-US')} ${currency})`
+                  }
                   errorText={submitError ?? undefined}
                 />
 
@@ -622,7 +649,6 @@ export default function NewBillPage() {
             </form>
           ) : null}
 
-          {/* SHARE SCREEN */}
           {step === 'share' ? (
             <section className="space-y-4">
               <div className="rounded-[16px] border border-[#B6DEC6] bg-white p-5 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.06)]">

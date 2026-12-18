@@ -19,6 +19,7 @@ import {
 } from '../src/lib/bill-math';
 import { STELLAR_TESTNET_USDC_CODE, STELLAR_TESTNET_USDC_ISSUER } from '../src/lib/gaian';
 import { verifySignedDepositXdrOwnership } from '../src/lib/horizon-verify';
+import { parsePaymentQrLocally } from '../src/lib/qr-parser';
 
 test('billMinorToUsdcStroops and splitTotalMinorEvenly preserve exact sums', () => {
   assert.equal(billMinorToUsdcStroops(1050n, 'USD'), 105000000n);
@@ -142,4 +143,29 @@ test('verifySignedDepositXdrOwnership verifies payer Ed25519 signature and rejec
       nowSeconds: nowSec,
     }),
   );
+});
+
+test('billMinorToUsdcStroops converts VND and PHP with integer precision and parsePaymentQrLocally detects EMVCo amounts', () => {
+  assert.equal(billMinorToUsdcStroops(25400n, 'VND'), 10000000n);
+  assert.equal(billMinorToUsdcStroops(250000n, 'VND'), 98425196n);
+  assert.equal(billMinorToUsdcStroops(5720n, 'PHP'), 10000000n);
+
+  const openVietQr = parsePaymentQrLocally(
+    '00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B',
+  );
+  assert.equal(openVietQr.format, 'emvco');
+  assert.equal(openVietQr.currency, 'VND');
+  assert.equal(openVietQr.hasFixedAmount, false);
+
+  const fixedVietQr = parsePaymentQrLocally(
+    '00020101021238570010A00000072701270006970436011310230203300000208QRIBFTTA5303704540735000005802VN630449D2',
+  );
+  assert.equal(fixedVietQr.format, 'emvco');
+  assert.equal(fixedVietQr.hasFixedAmount, true);
+  assert.equal(fixedVietQr.fixedAmount, '3500000');
+
+  const fixedSep = parsePaymentQrLocally(
+    'web+stellar:pay?destination=GB6FRXPUBOCD4TTZWNWOYATPGPDBLPUUKBGQVIVYEEMA65OPSKSDRHTE&amount=165.35',
+  );
+  assert.equal(fixedSep.hasFixedAmount, true);
 });

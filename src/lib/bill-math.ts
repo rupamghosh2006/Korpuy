@@ -1,6 +1,6 @@
 import { formatMinorUnits, getCurrencyDecimals } from './money';
 
-export const SUPPORTED_BILL_CURRENCIES = ['USD'] as const;
+export const SUPPORTED_BILL_CURRENCIES = ['USD', 'VND', 'PHP'] as const;
 export type SupportedBillCurrency = (typeof SUPPORTED_BILL_CURRENCIES)[number];
 
 /** Minimum single payment share in Stellar USDC stroops (0.10 USDC = 1_000_000 stroops). */
@@ -9,6 +9,9 @@ export const MIN_SHARE_USDC_STROOPS = 1_000_000n;
 export const MIN_SHARE_MINOR_UNITS = 10n;
 
 const STELLAR_DECIMALS = 7;
+const VND_PER_USDC_INT = 25_400n;
+// 57.20 PHP per 1 USDC -> 5720 PHP minor units (centavos) per 1 USDC
+const PHP_MINOR_PER_USDC = 5_720n;
 
 export interface PaymentSummaryRow {
   status: string;
@@ -27,19 +30,30 @@ export interface BillReservationSummary {
 }
 
 /**
- * Converts local bill minor units (currently USD cents, 1:1 USDC) into exact 7-decimal
- * Stellar USDC stroops without floating-point arithmetic.
+ * Converts local bill minor units (USD cents, VND dong, or PHP centavos) into exact
+ * 7-decimal Stellar USDC stroops without floating-point arithmetic.
  */
 export function billMinorToUsdcStroops(amountMinor: bigint, currency: string): bigint {
-  if (currency.toUpperCase() !== 'USD') {
-    throw new Error(`Unsupported Phase 2 currency "${currency}". Use USD (Reflector FX arrives in Phase 4).`);
-  }
   if (amountMinor <= 0n) {
     throw new Error('Bill share amount must be positive');
   }
-  const decimals = getCurrencyDecimals('USD');
-  const scale = 10n ** BigInt(STELLAR_DECIMALS - decimals);
-  return amountMinor * scale;
+  const upper = currency.trim().toUpperCase();
+
+  if (upper === 'USD') {
+    const decimals = getCurrencyDecimals('USD');
+    const scale = 10n ** BigInt(STELLAR_DECIMALS - decimals);
+    return amountMinor * scale;
+  }
+
+  if (upper === 'VND') {
+    return (amountMinor * 10_000_000n) / VND_PER_USDC_INT;
+  }
+
+  if (upper === 'PHP') {
+    return (amountMinor * 10_000_000n) / PHP_MINOR_PER_USDC;
+  }
+
+  throw new Error(`Unsupported currency "${currency}". Supported currencies: USD, VND, PHP.`);
 }
 
 export function billMinorToUsdcString(amountMinor: bigint, currency: string): string {

@@ -63,7 +63,14 @@ export function publicBillToViewModel(bill: PublicBillDetail): BillViewModel {
     source: 'live',
     title: bill.title,
     merchantName: bill.merchantName,
-    merchantCity: bill.country === 'VN' ? 'Vietnam' : bill.country === 'US' ? 'United States' : bill.country,
+    merchantCity:
+      bill.country === 'VN'
+        ? 'Hanoi, Vietnam'
+        : bill.country === 'PH'
+          ? 'Manila, Philippines'
+          : bill.country === 'US'
+            ? 'San Mateo, US'
+            : bill.country,
     merchantAddress: bill.merchantAddress,
     country: bill.country,
     currency,

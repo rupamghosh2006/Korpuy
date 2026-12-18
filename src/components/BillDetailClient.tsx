@@ -155,10 +155,10 @@ export function BillDetailClient({
             <div className="flex items-center justify-between gap-2 rounded-[14px] border border-[#ECCD99] bg-[#FDF3E2] px-3.5 py-2.5 text-xs text-[#7A4E0D]">
               <span>Static VND bridge design preview</span>
               <Link
-                href="/b/san-mateo-clinic"
+                href="/b/hanoi-vietqr"
                 className="inline-flex shrink-0 items-center gap-1 font-bold text-[#0E7C86] underline underline-offset-2"
               >
-                <span>Pay live bill</span>
+                <span>Open live VietQR bill</span>
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </Link>
             </div>

@@ -92,12 +92,20 @@ export function HomeClient() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
 
-              <Link
-                href="/b/san-mateo-clinic"
-                className={buttonVariants({ variant: 'secondary', size: 'default', fullWidth: true })}
-              >
-                {m.home.secondaryCta}
-              </Link>
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/b/san-mateo-clinic"
+                  className={buttonVariants({ variant: 'secondary', size: 'default', fullWidth: true })}
+                >
+                  Live US clinic ($12)
+                </Link>
+                <Link
+                  href="/b/hanoi-vietqr"
+                  className={buttonVariants({ variant: 'secondary', size: 'default', fullWidth: true })}
+                >
+                  Live Hanoi VietQR
+                </Link>
+              </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <Link

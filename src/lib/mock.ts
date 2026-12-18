@@ -78,7 +78,7 @@ export const CURRENCY_META: Record<
 > = {
   VND: { symbol: '₫', decimals: 0, defaultRatePerUsdc: 25400, cityDefault: 'Hanoi, Vietnam' },
   USD: { symbol: '$', decimals: 2, defaultRatePerUsdc: 1, cityDefault: 'San Mateo, US' },
-  PHP: { symbol: '₱', decimals: 0, defaultRatePerUsdc: 57.2, cityDefault: 'Manila, Philippines' },
+  PHP: { symbol: '₱', decimals: 2, defaultRatePerUsdc: 57.2, cityDefault: 'Manila, Philippines' },
   TRY: { symbol: '₺', decimals: 2, defaultRatePerUsdc: 34.8, cityDefault: 'Istanbul, Turkey' },
 };
 
@@ -95,7 +95,11 @@ export function formatCurrencyAmount(amount: number, currency: SupportedCurrency
     return `${rounded.toLocaleString('en-US')} ₫`;
   }
   if (upper === 'PHP') {
-    return `₱${Math.round(amount).toLocaleString('en-US')}`;
+    const hasFraction = Math.abs(amount - Math.round(amount)) >= 0.005;
+    return `₱${amount.toLocaleString('en-US', {
+      minimumFractionDigits: hasFraction ? 2 : 0,
+      maximumFractionDigits: 2,
+    })}`;
   }
   if (upper === 'TRY') {
     return `₺${amount.toLocaleString('en-US', {

@@ -7,7 +7,16 @@ import {
   requestAccess,
   signTransaction,
 } from '@stellar/freighter-api';
-import { ArrowRight, Lock, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  Fingerprint,
+  Loader2,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -21,6 +30,12 @@ import { usePreviewState } from '@/components/PreviewStateContext';
 import { Sheet } from '@/components/Sheet';
 import { StatusStepper, type StepperStage } from '@/components/StatusStepper';
 import { formatMessage, getMessages } from '@/lib/i18n';
+import {
+  clearInstantWallet,
+  createAndFundInstantTestnetWallet,
+  getSavedInstantWalletAddress,
+  signWithInstantTestnetWallet,
+} from '@/lib/instant-wallet';
 import type { ReservePaymentResult } from '@/lib/korpuy-service';
 import {
   CURRENCY_META,
@@ -29,10 +44,13 @@ import {
   localToUsdc,
   type BillViewModel,
 } from '@/lib/mock';
+import type { ReflectorRatesSnapshot } from '@/lib/reflector';
 import type { WalletReadiness } from '@/lib/stellar';
 
 const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
 const HORIZON_TESTNET_TX_URL = 'https://horizon-testnet.stellar.org/transactions';
+
+type SignerKind = 'freighter' | 'instant';
 
 export interface PaySheetProps {
   open: boolean;
@@ -54,13 +72,20 @@ export function PaySheet({
   const [payerName, setPayerName] = useState('');
   const [amountText, setAmountText] = useState(String(initialAmount));
 
-  // Real Freighter & Stellar Testnet wallet state
+  // Signer state (Freighter OR Instant No-Extension Testnet Account)
+  const [signerKind, setSignerKind] = useState<SignerKind | null>(null);
+  const [walletAddr, setWalletAddr] = useState<string | null>(null);
+  const [passkeyProtected, setPasskeyProtected] = useState(false);
+  const [creatingInstant, setCreatingInstant] = useState(false);
   const [freighterAvailable, setFreighterAvailable] = useState<boolean>(true);
-  const [freighterAddr, setFreighterAddr] = useState<string | null>(null);
   const [networkOk, setNetworkOk] = useState<boolean>(true);
   const [networkLabel, setNetworkLabel] = useState<string>('Checking...');
   const [readiness, setReadiness] = useState<WalletReadiness | null>(null);
   const [checkingWallet, setCheckingWallet] = useState<boolean>(false);
+
+  // Live Reflector SEP-40 Oracle state
+  const [reflectorRates, setReflectorRates] = useState<ReflectorRatesSnapshot | null>(null);
+  const [liveRatesMap, setLiveRatesMap] = useState<Record<string, number> | null>(null);
 
   // Active server-side reservation (120s TTL + unsigned XDR)
   const [reservation, setReservation] = useState<ReservePaymentResult | null>(null);
@@ -73,8 +98,9 @@ export function PaySheet({
   const paidAlready = bill.shares.reduce((sum, s) => sum + s.amount, 0);
   const remaining = Math.max(0, bill.totalAmount - paidAlready);
 
+  const activeRate = liveRatesMap?.[bill.currency] ?? bill.usdcRate;
   const parsedLocalAmount = Number(amountText.replace(/,/g, '').trim()) || 0;
-  const usdcCost = localToUsdc(parsedLocalAmount, bill.usdcRate);
+  const usdcCost = localToUsdc(parsedLocalAmount, activeRate);
   const usdcFormatted = formatUsdc(usdcCost);
 
   const refreshWalletCheck = useCallback(async (address: string, requiredUsdc?: string) => {
@@ -103,10 +129,10 @@ export function PaySheet({
           setFreighterAvailable(false);
           if (interactive) {
             setRuntimeError(
-              'Freighter extension was not detected. Install Freighter and switch its network to Stellar Testnet.',
+              'Freighter extension was not detected. Use "Instant Testnet account" above with no extension.',
             );
           }
-          return;
+          return false;
         }
         setFreighterAvailable(true);
 
@@ -115,14 +141,16 @@ export function PaySheet({
           if (interactive) {
             setRuntimeError(addrResult.error?.message || 'Freighter connection was cancelled.');
           }
-          return;
+          return false;
         }
 
         const net = await getNetworkDetails();
         const isTestnet = net.networkPassphrase === TESTNET_PASSPHRASE;
         setNetworkOk(isTestnet);
         setNetworkLabel(net.network || (isTestnet ? 'TESTNET' : 'Wrong network'));
-        setFreighterAddr(addrResult.address);
+        setSignerKind('freighter');
+        setWalletAddr(addrResult.address);
+        setPasskeyProtected(false);
 
         if (isTestnet) {
           await refreshWalletCheck(addrResult.address, usdcFormatted);
@@ -130,16 +158,40 @@ export function PaySheet({
             showToast('Freighter connected on Stellar Testnet', 'info');
           }
         }
+        return true;
       } catch (err) {
         if (interactive) {
           setRuntimeError(err instanceof Error ? err.message : 'Could not connect Freighter.');
         }
+        return false;
       }
     },
     [refreshWalletCheck, showToast, usdcFormatted],
   );
 
-  // Initialize form & auto-restore Freighter connection + active reservation when sheet opens
+  async function handleCreateInstantAccount(usePasskey: boolean) {
+    setRuntimeError(null);
+    setCreatingInstant(true);
+    try {
+      const created = await createAndFundInstantTestnetWallet({ enablePasskey: usePasskey });
+      setSignerKind('instant');
+      setWalletAddr(created.address);
+      setPasskeyProtected(created.passkeyProtected);
+      setNetworkOk(true);
+      setNetworkLabel(created.passkeyProtected ? 'TESTNET · PASSKEY' : 'TESTNET · INSTANT');
+      if (!payerName.trim()) setPayerName('Demo Relative');
+      await refreshWalletCheck(created.address, usdcFormatted);
+      showToast('Instant Testnet account funded with 25 USDC');
+    } catch (err) {
+      setRuntimeError(
+        err instanceof Error ? err.message : 'Could not create instant Testnet account.',
+      );
+    } finally {
+      setCreatingInstant(false);
+    }
+  }
+
+  // Initialize form, fetch live Reflector rates, and auto-restore wallet + active reservation
   useEffect(() => {
     if (!open) return;
 
@@ -154,7 +206,34 @@ export function PaySheet({
 
     if (bill.source !== 'live') return;
 
-    connectFreighter(false);
+    // Fetch live Reflector SEP-40 Testnet price feed
+    fetch('/api/rates', { cache: 'no-store' })
+      .then(async (r) => {
+        if (!r.ok) return;
+        const json = (await r.json()) as {
+          reflector?: ReflectorRatesSnapshot;
+          ratesPerUsdc?: Record<string, number>;
+        };
+        if (json.reflector) setReflectorRates(json.reflector);
+        if (json.ratesPerUsdc) setLiveRatesMap(json.ratesPerUsdc);
+      })
+      .catch(() => {
+        // Keep bill fallback rate if rates lookup transiently fails
+      });
+
+    // Restore instant wallet first if previously created in this session, else check Freighter
+    const savedInstant = getSavedInstantWalletAddress();
+    if (savedInstant) {
+      setSignerKind('instant');
+      setWalletAddr(savedInstant.address);
+      setPasskeyProtected(savedInstant.passkeyProtected);
+      setNetworkOk(true);
+      setNetworkLabel(savedInstant.passkeyProtected ? 'TESTNET · PASSKEY' : 'TESTNET · INSTANT');
+      if (!payerName) setPayerName('Demo Relative');
+      void refreshWalletCheck(savedInstant.address, usdcFormatted);
+    } else {
+      void connectFreighter(false);
+    }
 
     const savedPaymentId =
       typeof window !== 'undefined'
@@ -208,9 +287,10 @@ export function PaySheet({
           // Ignore resume lookup errors
         });
     }
-  }, [bill.currency, bill.slug, bill.source, connectFreighter, initialAmount, onClose, open, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bill.currency, bill.slug, bill.source, initialAmount, open]);
 
-  // Countdown ring synced to active reservation expiry (or 120s preview countdown)
+  // Countdown ring synced to active reservation expiry
   useEffect(() => {
     if (!open || submitting) return;
     if (previewState === 'error_quote_expired') {
@@ -236,7 +316,7 @@ export function PaySheet({
   }, [open, previewState, reservation, submitting]);
 
   const rateFormatted =
-    bill.currency === 'VND' ? bill.usdcRate.toLocaleString('en-US') : bill.usdcRate.toFixed(2);
+    bill.currency === 'VND' ? activeRate.toLocaleString('en-US') : activeRate.toFixed(2);
 
   const amountValidationError =
     parsedLocalAmount <= 0
@@ -249,8 +329,8 @@ export function PaySheet({
     if (bill.source !== 'live') return;
     if (amountValidationError) return;
 
-    if (!freighterAddr) {
-      setRuntimeError('Connect your Freighter Testnet wallet first.');
+    if (!walletAddr || !signerKind) {
+      setRuntimeError('Create an instant Testnet account or connect Freighter first.');
       return;
     }
     if (!networkOk) {
@@ -267,7 +347,12 @@ export function PaySheet({
     setSubmitting(true);
 
     try {
-      // Step 1: Reserve share in Neon Postgres (FOR UPDATE lock) & build verified unsigned XDR
+      const reserveAmountString =
+        CURRENCY_META[bill.currency].decimals === 0
+          ? String(Math.round(parsedLocalAmount))
+          : parsedLocalAmount.toFixed(2);
+
+      // Step 1: Reserve share in Neon Postgres + Reflector check + unsigned XDR
       let activeReservation = reservation;
       if (!activeReservation || secondsLeft <= 0) {
         setStepperStage(0);
@@ -278,8 +363,8 @@ export function PaySheet({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               payerName: payerName.trim(),
-              payerAddress: freighterAddr,
-              amount: parsedLocalAmount.toFixed(2),
+              payerAddress: walletAddr,
+              amount: reserveAmountString,
             }),
           },
         );
@@ -291,6 +376,10 @@ export function PaySheet({
           if (reserveData.readiness) setReadiness(reserveData.readiness);
           setFailedStage(0);
           throw new Error(reserveData.error || 'Could not reserve share in Neon Postgres.');
+        }
+
+        if (reserveData.reflector) {
+          setReflectorRates(reserveData.reflector);
         }
 
         if (
@@ -319,17 +408,24 @@ export function PaySheet({
       let txHash = sessionStorage.getItem(storageKey);
 
       if (!txHash) {
-        // Step 2: Sign real transaction in Freighter
+        // Step 2: Sign real XDR (Instant Testnet Account + optional Passkey OR Freighter)
         setStepperStage(1);
-        const signed = await signTransaction(activeReservation.unsignedXdr!, {
-          networkPassphrase: TESTNET_PASSPHRASE,
-          address: freighterAddr,
-        });
-        if (signed.error || !signed.signedTxXdr) {
-          setFailedStage(1);
-          throw new Error(
-            signed.error?.message || 'Signature cancelled in Freighter. You have not been charged.',
-          );
+        let signedXdr: string;
+        if (signerKind === 'instant') {
+          signedXdr = await signWithInstantTestnetWallet(activeReservation.unsignedXdr!);
+        } else {
+          const signed = await signTransaction(activeReservation.unsignedXdr!, {
+            networkPassphrase: TESTNET_PASSPHRASE,
+            address: walletAddr,
+          });
+          if (signed.error || !signed.signedTxXdr) {
+            setFailedStage(1);
+            throw new Error(
+              signed.error?.message ||
+                'Signature cancelled in Freighter. You have not been charged.',
+            );
+          }
+          signedXdr = signed.signedTxXdr;
         }
 
         // Step 3: Submit real signed XDR to Stellar Horizon Testnet
@@ -337,7 +433,7 @@ export function PaySheet({
         const horizonRes = await fetch(HORIZON_TESTNET_TX_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ tx: signed.signedTxXdr }),
+          body: new URLSearchParams({ tx: signedXdr }),
         });
         const horizonJson = (await horizonRes.json()) as {
           hash?: string;
@@ -353,7 +449,7 @@ export function PaySheet({
         sessionStorage.setItem(storageKey, txHash);
       }
 
-      // Step 4: Verify deposit on Horizon & trigger Fystack MPC merchant payout
+      // Step 4: Verify deposit on Horizon & trigger Fystack MPC / Gaian merchant payout
       setStepperStage(3);
       const submitRes = await fetch(
         `/api/payments/${encodeURIComponent(activeReservation.paymentId)}/submitted`,
@@ -361,7 +457,7 @@ export function PaySheet({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            payerAddress: freighterAddr,
+            payerAddress: walletAddr,
             txHash,
           }),
         },
@@ -409,14 +505,24 @@ export function PaySheet({
                 {m.paySheet.mockPreviewNotice.description}
               </p>
             </div>
-            <Link
-              href="/b/san-mateo-clinic"
-              onClick={onClose}
-              className={buttonVariants({ variant: 'primary', fullWidth: true })}
-            >
-              <span>{m.paySheet.mockPreviewNotice.openLiveCta}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="space-y-2">
+              <Link
+                href="/b/hanoi-vietqr"
+                onClick={onClose}
+                className={buttonVariants({ variant: 'primary', fullWidth: true })}
+              >
+                <span>Open live Hanoi VietQR bill (VND)</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/b/san-mateo-clinic"
+                onClick={onClose}
+                className={buttonVariants({ variant: 'outline', fullWidth: true })}
+              >
+                <span>Open live US Clinic bill (USD)</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         ) : stepperStage !== null && !showPaymentFailed ? (
           <div className="space-y-4 rounded-[16px] border border-[#E5DDD0] bg-white p-5">
@@ -427,52 +533,103 @@ export function PaySheet({
           </div>
         ) : (
           <>
-            {/* 1. Freighter Stellar Testnet connection & live readiness check */}
-            <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-4 space-y-3">
+            {/* 1. Zero-Extension Instant Testnet Account OR Freighter */}
+            <section className="space-y-3 rounded-[16px] border border-[#E5DDD0] bg-white p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F5] text-[#0E7C86]">
-                    <Wallet className="h-4 w-4" aria-hidden="true" />
+                    {signerKind === 'instant' && passkeyProtected ? (
+                      <Fingerprint className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Wallet className="h-4 w-4" aria-hidden="true" />
+                    )}
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-[#1B2433]">
-                      {m.paySheet.stepFreighter.title}
+                      {walletAddr
+                        ? signerKind === 'instant'
+                          ? 'Instant Testnet account ready'
+                          : 'Freighter Testnet connected'
+                        : '1. Choose how to pay (Testnet)'}
                     </h3>
                     <p className="mt-0.5 text-xs leading-relaxed text-[#5B6472]">
-                      {m.paySheet.stepFreighter.description}
+                      {walletAddr
+                        ? 'Your share settles on Stellar Testnet via Fystack MPC custody.'
+                        : 'No browser extension? Create a funded 25 USDC Testnet account in one tap.'}
                     </p>
                   </div>
                 </div>
-                {freighterAddr ? (
+                {walletAddr ? (
                   <Chip tone={networkOk ? 'success' : 'error'} className="shrink-0">
                     {networkLabel}
                   </Chip>
                 ) : null}
               </div>
 
-              {!freighterAvailable ? (
-                <p className="rounded-xl border border-[#EABFB5] bg-[#FCECE8] p-3 text-xs font-medium text-[#A83E28]">
-                  Freighter browser extension was not detected. Install Freighter and switch its
-                  network to Stellar Testnet.
-                </p>
-              ) : !freighterAddr ? (
-                <Button variant="primary" fullWidth onClick={() => connectFreighter(true)}>
-                  {m.paySheet.stepFreighter.connectButton}
-                </Button>
+              {!walletAddr ? (
+                <div className="space-y-2">
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    disabled={creatingInstant}
+                    onClick={() => handleCreateInstantAccount(true)}
+                  >
+                    {creatingInstant ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Funding via Friendbot &amp; swapping 25 USDC...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4" aria-hidden="true" />
+                        <span>Create instant Testnet account (25 USDC)</span>
+                      </>
+                    )}
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    fullWidth
+                    disabled={creatingInstant}
+                    onClick={() => connectFreighter(true)}
+                  >
+                    <Wallet className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {freighterAvailable
+                        ? m.paySheet.stepFreighter.connectButton
+                        : 'Freighter not detected — use instant account above'}
+                    </span>
+                  </Button>
+                </div>
               ) : (
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between rounded-xl bg-[#FAF6EF] px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF6EF] px-3 py-2 text-xs">
                     <span className="font-mono text-[#1B2433]">
-                      {freighterAddr.slice(0, 8)}...{freighterAddr.slice(-8)}
+                      {walletAddr.slice(0, 8)}...{walletAddr.slice(-8)}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => refreshWalletCheck(freighterAddr, usdcFormatted)}
-                      className="inline-flex min-h-[32px] items-center gap-1 font-semibold text-[#0E7C86] hover:underline cursor-pointer"
-                    >
-                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                      <span>{checkingWallet ? 'Checking...' : 'Re-check balance'}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => refreshWalletCheck(walletAddr, usdcFormatted)}
+                        className="inline-flex min-h-[32px] items-center gap-1 font-semibold text-[#0E7C86] hover:underline cursor-pointer"
+                      >
+                        <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                        <span>{checkingWallet ? 'Checking...' : 'Refresh'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearInstantWallet();
+                          setSignerKind(null);
+                          setWalletAddr(null);
+                          setReadiness(null);
+                          setReservation(null);
+                        }}
+                        className="min-h-[32px] text-xs font-medium text-[#5B6472] hover:text-[#1B2433] cursor-pointer"
+                      >
+                        Switch
+                      </button>
+                    </div>
                   </div>
 
                   {!networkOk ? (
@@ -589,12 +746,12 @@ export function PaySheet({
                 neededUsdc={usdcFormatted}
                 onAction={() => {
                   if (previewState === 'error_insufficient_usdc') setPreviewState('default');
-                  if (freighterAddr) refreshWalletCheck(freighterAddr, usdcFormatted);
+                  if (walletAddr) void refreshWalletCheck(walletAddr, usdcFormatted);
                 }}
               />
             ) : null}
 
-            {/* 3. Amount, USDC cost, countdown ring, Approve & Pay (real XDR) */}
+            {/* 3. Amount, Live Reflector SEP-40 Rate Verification, Countdown & Approve */}
             <section className="space-y-3.5 rounded-[16px] border border-[#E5DDD0] bg-white p-4">
               <AmountInput
                 id="pay-share-amount"
@@ -620,15 +777,29 @@ export function PaySheet({
                       currency: bill.currency,
                     })}
                   </p>
-                  {reservation ? (
-                    <p className="font-mono text-[11px] text-[#0E7C86]">
-                      Vault memo: {reservation.memo}
-                    </p>
+
+                  {reflectorRates ? (
+                    <div className="pt-0.5 space-y-0.5">
+                      <span className="inline-flex items-center rounded-full bg-[#EAF6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B42]">
+                        Reflector SEP-40: 1 USDC = ${reflectorRates.usdcPriceUsd.toFixed(4)} (
+                        {reflectorRates.usdcSpreadPct}% spread)
+                      </span>
+                      <p className="font-mono text-[10px] text-[#5B6472]">
+                        Oracle {reflectorRates.contractId.slice(0, 6)}...
+                        {reflectorRates.contractId.slice(-4)} · XLM ${reflectorRates.xlmPriceUsd.toFixed(4)}
+                      </p>
+                    </div>
                   ) : (
                     <span className="mt-1 inline-flex items-center rounded-full bg-[#EAF6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B42]">
                       {m.paySheet.stepAmount.rateBadge}
                     </span>
                   )}
+
+                  {reservation ? (
+                    <p className="font-mono text-[11px] text-[#0E7C86]">
+                      Vault memo: {reservation.memo}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-col items-center gap-1">
@@ -648,7 +819,7 @@ export function PaySheet({
                 fullWidth
                 disabled={
                   submitting ||
-                  !freighterAddr ||
+                  !walletAddr ||
                   !networkOk ||
                   payerName.trim().length === 0 ||
                   Boolean(amountValidationError) ||
