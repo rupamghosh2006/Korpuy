@@ -21,7 +21,9 @@ export interface BillShare {
   status: ShareStatus;
   txHash: string;
   depositExplorerUrl: string;
+  depositHorizonUrl?: string | undefined;
   payoutExplorerUrl?: string | undefined;
+  payoutHorizonUrl?: string | undefined;
   memo?: string | undefined;
   errorMessage?: string | undefined;
 }
@@ -61,7 +63,9 @@ export interface ReceiptViewModel {
   status: ShareStatus;
   txHash: string;
   depositExplorerUrl: string;
+  depositHorizonUrl?: string | undefined;
   payoutExplorerUrl?: string | undefined;
+  payoutHorizonUrl?: string | undefined;
   memo?: string | undefined;
   updatedAtLabel: string;
   errorMessage?: string | undefined;
@@ -127,6 +131,10 @@ export function shortenTxId(txHash: string): string {
 
 export function stellarTestnetTxUrl(txHash: string): string {
   return `https://stellar.expert/explorer/testnet/tx/${txHash}`;
+}
+
+export function stellarHorizonTestnetTxUrl(txHash: string): string {
+  return `https://horizon-testnet.stellar.org/transactions/${txHash}`;
 }
 
 export const VERIFIED_DEMO_STELLAR_ADDRESS =

@@ -2,6 +2,7 @@ import type { PublicBillDetail, ReceiptDetail } from './korpuy-service';
 import {
   CURRENCY_META,
   getPayerColor,
+  stellarHorizonTestnetTxUrl,
   stellarTestnetTxUrl,
   type BillShare,
   type BillViewModel,
@@ -104,7 +105,11 @@ export function receiptDetailToViewModel(
     status: mapPaymentStatus(receipt.status),
     txHash,
     depositExplorerUrl: receipt.depositExplorerUrl || stellarTestnetTxUrl(txHash),
+    ...(receipt.txHash ? { depositHorizonUrl: stellarHorizonTestnetTxUrl(receipt.txHash) } : {}),
     ...(receipt.payoutExplorerUrl ? { payoutExplorerUrl: receipt.payoutExplorerUrl } : {}),
+    ...(receipt.payoutTxHash
+      ? { payoutHorizonUrl: stellarHorizonTestnetTxUrl(receipt.payoutTxHash) }
+      : {}),
     memo: receipt.memo,
     updatedAtLabel: formatRelativeTime(receipt.updatedAt),
     ...(receipt.errorMessage ? { errorMessage: receipt.errorMessage } : {}),

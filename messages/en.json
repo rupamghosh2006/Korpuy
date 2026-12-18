@@ -185,6 +185,9 @@
     "shareOfBillValue": "{percent}% of {total}",
     "txIdLabel": "Transaction ID",
     "viewOnStellarExpert": "View on Stellar Expert",
+    "viewOnHorizonDeposit": "Verify deposit on Horizon Testnet",
+    "viewOnHorizonPayout": "Verify payout on Horizon Testnet",
+    "horizonHint": "If Stellar Expert rate-limits (429), open Horizon Testnet to view the confirmed ledger record.",
     "shareReceipt": "Share receipt",
     "receiptCopied": "Receipt copied",
     "paidByLabel": "Paid by"

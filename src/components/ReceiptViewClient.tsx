@@ -184,30 +184,64 @@ export function ReceiptViewClient({
             </dl>
 
             <div className="mt-3 space-y-2">
-              <a
-                href={receipt.depositExplorerUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-[44px] w-full items-center justify-between rounded-[12px] border border-[#D4C9B8] bg-white px-4 py-2.5 text-sm font-semibold text-[#0E7C86] transition-colors hover:bg-[#FAF6EF]"
-              >
-                <span>
-                  {receipt.payoutExplorerUrl
-                    ? '1. Payer deposit on Stellar Expert'
-                    : m.receipt.viewOnStellarExpert}
-                </span>
-                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-              </a>
-
-              {receipt.payoutExplorerUrl ? (
+              <div className="space-y-1">
                 <a
-                  href={receipt.payoutExplorerUrl}
+                  href={receipt.depositExplorerUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-[12px] border border-[#B6DEC6] bg-[#EAF6EE] px-4 py-2.5 text-sm font-semibold text-[#1E6B42] transition-colors hover:bg-[#DCF0E4]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-[12px] border border-[#D4C9B8] bg-white px-4 py-2.5 text-sm font-semibold text-[#0E7C86] transition-colors hover:bg-[#FAF6EF]"
                 >
-                  <span>2. Fystack MPC payout on Stellar Expert</span>
+                  <span>
+                    {receipt.payoutExplorerUrl
+                      ? '1. Payer deposit on Stellar Expert'
+                      : m.receipt.viewOnStellarExpert}
+                  </span>
                   <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
+
+                {receipt.depositHorizonUrl ? (
+                  <a
+                    href={receipt.depositHorizonUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[36px] w-full items-center justify-between rounded-lg px-2 text-xs font-medium text-[#5B6472] underline-offset-2 hover:text-[#0E7C86] hover:underline"
+                  >
+                    <span>{m.receipt.viewOnHorizonDeposit}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                ) : null}
+              </div>
+
+              {receipt.payoutExplorerUrl ? (
+                <div className="space-y-1">
+                  <a
+                    href={receipt.payoutExplorerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-[12px] border border-[#B6DEC6] bg-[#EAF6EE] px-4 py-2.5 text-sm font-semibold text-[#1E6B42] transition-colors hover:bg-[#DCF0E4]"
+                  >
+                    <span>2. Fystack MPC payout on Stellar Expert</span>
+                    <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </a>
+
+                  {receipt.payoutHorizonUrl ? (
+                    <a
+                      href={receipt.payoutHorizonUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[36px] w-full items-center justify-between rounded-lg px-2 text-xs font-medium text-[#5B6472] underline-offset-2 hover:text-[#1E6B42] hover:underline"
+                    >
+                      <span>{m.receipt.viewOnHorizonPayout}</span>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {receipt.depositHorizonUrl ? (
+                <p className="px-1 text-left text-[11px] leading-relaxed text-[#5B6472]">
+                  {m.receipt.horizonHint}
+                </p>
               ) : null}
             </div>
           </section>
