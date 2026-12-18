@@ -7,7 +7,7 @@ import {
   requestAccess,
   signTransaction,
 } from '@stellar/freighter-api';
-import { CheckCircle2, ChevronDown, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Lock, Mail, ShieldCheck, Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -69,7 +69,7 @@ export function PaySheet({
   const [addedFundsNotice, setAddedFundsNotice] = useState(false);
 
   // Optional Testnet Freighter extension path for live Neon DB bills
-  const [showDevFreighter, setShowDevFreighter] = useState(false);
+  const [useEmailPreviewForLive, setUseEmailPreviewForLive] = useState(false);
   const [freighterAddr, setFreighterAddr] = useState<string | null>(null);
 
   const paidAlready = bill.shares.reduce((sum, s) => sum + s.amount, 0);
@@ -170,6 +170,11 @@ export function PaySheet({
   async function handleApproveAndPay() {
     if (amountValidationError) return;
     if (secondsLeft <= 0) return;
+
+    if (showFreighterPrimary && !freighterAddr) {
+      setRuntimeError('Connect Freighter (Testnet) above, or choose "Preview with email instead".');
+      return;
+    }
 
     setRuntimeError(null);
     setFailedStage(null);
@@ -288,6 +293,8 @@ export function PaySheet({
   const showPaymentFailed =
     previewState === 'error_payment_failed' || Boolean(runtimeError && failedStage !== null);
 
+  const showFreighterPrimary = bill.source === 'live' && !useEmailPreviewForLive;
+
   return (
     <Sheet
       open={open}
@@ -307,9 +314,65 @@ export function PaySheet({
           </div>
         ) : (
           <>
-            {/* 1. Sign in with email (no wallet jargon) */}
+            {/* 1. Freighter (for live Stellar + Fystack bills) or calm email sign-in */}
             <section className="rounded-[16px] border border-[#E5DDD0] bg-white p-4">
-              {!signedInEmail ? (
+              {showFreighterPrimary ? (
+                <div className="space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F5] text-[#0E7C86]">
+                      <Wallet className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-[#1B2433]">
+                        {m.paySheet.stepFreighter.title}
+                      </h3>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#5B6472]">
+                        {m.paySheet.stepFreighter.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="pay-name-live"
+                      className="block text-xs font-semibold text-[#1B2433]"
+                    >
+                      {m.paySheet.stepEmail.nameLabel}
+                    </label>
+                    <input
+                      id="pay-name-live"
+                      type="text"
+                      value={payerName}
+                      onChange={(e) => setPayerName(e.target.value)}
+                      placeholder={m.paySheet.stepEmail.namePlaceholder}
+                      className="mt-1 min-h-[44px] w-full rounded-[12px] border border-[#D4C9B8] bg-white px-3.5 py-2 text-[15px] text-[#1B2433] focus:border-[#0E7C86] focus:outline-none"
+                    />
+                  </div>
+
+                  {freighterAddr ? (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#B6DEC6] bg-[#EAF6EE] px-3 py-2.5 text-xs">
+                      <span className="font-semibold text-[#1E6B42]">
+                        {m.paySheet.stepFreighter.connectedLabel}
+                      </span>
+                      <span className="font-mono text-[#1B2433]">
+                        {freighterAddr.slice(0, 6)}...{freighterAddr.slice(-6)}
+                      </span>
+                    </div>
+                  ) : (
+                    <Button variant="primary" fullWidth onClick={connectFreighterOptional}>
+                      {m.paySheet.stepFreighter.connectButton}
+                    </Button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setUseEmailPreviewForLive(true)}
+                    className="min-h-[36px] w-full text-center text-xs font-semibold text-[#0E7C86] underline-offset-4 hover:underline cursor-pointer"
+                  >
+                    {m.paySheet.stepFreighter.fallbackToggle}
+                  </button>
+                </div>
+              ) : !signedInEmail ? (
                 <div className="space-y-3">
                   <div className="flex items-start gap-2.5">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F5] text-[#0E7C86]">
@@ -362,6 +425,16 @@ export function PaySheet({
                   <Button variant="primary" fullWidth onClick={handleEmailSignIn}>
                     {m.paySheet.stepEmail.button}
                   </Button>
+
+                  {bill.source === 'live' ? (
+                    <button
+                      type="button"
+                      onClick={() => setUseEmailPreviewForLive(false)}
+                      className="min-h-[36px] w-full text-center text-xs font-semibold text-[#0E7C86] underline-offset-4 hover:underline cursor-pointer"
+                    >
+                      {m.paySheet.stepFreighter.backToFreighter}
+                    </button>
+                  ) : null}
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-2">
@@ -484,43 +557,6 @@ export function PaySheet({
                   <CountdownRing secondsLeft={secondsLeft} totalSeconds={120} />
                 </div>
               </div>
-
-              {bill.source === 'live' ? (
-                <div className="border-t border-[#E5DDD0] pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowDevFreighter((v) => !v)}
-                    className="flex min-h-[40px] w-full items-center justify-between text-xs font-semibold text-[#5B6472] cursor-pointer"
-                  >
-                    <span>{m.paySheet.stepAmount.devOptionToggle}</span>
-                    <ChevronDown
-                      className={cn(
-                        'h-4 w-4 transition-transform',
-                        showDevFreighter && 'rotate-180',
-                      )}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  {showDevFreighter ? (
-                    <div className="mt-2 rounded-xl bg-[#FAF6EF] p-3 text-xs">
-                      {freighterAddr ? (
-                        <p className="font-mono text-[#1E6B42]">
-                          Connected: {freighterAddr.slice(0, 6)}...{freighterAddr.slice(-6)}
-                        </p>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          fullWidth
-                          onClick={connectFreighterOptional}
-                        >
-                          {m.paySheet.stepAmount.connectFreighter}
-                        </Button>
-                      )}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
 
               {runtimeError && failedStage === null ? (
                 <p role="alert" className="text-xs font-medium text-[#A83E28]">

@@ -499,6 +499,60 @@ export default function NewBillPage() {
               <MerchantCard merchantName={merchantName} city={city} currency={currency} verified />
 
               <div className="space-y-3.5 rounded-[16px] border border-[#E5DDD0] bg-white p-4 shadow-[0_2px_10px_-2px_rgba(27,36,51,0.05)]">
+                {/* Clear mode selector: Simulated Local vs Live Stellar Testnet + Fystack */}
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-[#1B2433]">{m.newBill.step2.modeLabel}</p>
+                  <div className="grid grid-cols-1 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSaveLiveDb(true);
+                        setCurrency('USD');
+                        setCity('San Mateo, US');
+                        setTotalAmount('12.00');
+                      }}
+                      className={cn(
+                        'rounded-xl border p-3 text-left transition-colors cursor-pointer',
+                        saveLiveDb
+                          ? 'border-[#0E7C86] bg-[#E6F4F5]/75'
+                          : 'border-[#D4C9B8] bg-white hover:bg-[#FAF6EF]',
+                      )}
+                    >
+                      <p className="text-xs font-bold text-[#1B2433]">
+                        {m.newBill.step2.modeLiveTitle}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#5B6472]">
+                        {m.newBill.step2.modeLiveDesc}
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSaveLiveDb(false);
+                        if (currency === 'USD') {
+                          setCurrency('VND');
+                          setCity(CURRENCY_META.VND.cityDefault);
+                          setTotalAmount('4200000');
+                        }
+                      }}
+                      className={cn(
+                        'rounded-xl border p-3 text-left transition-colors cursor-pointer',
+                        !saveLiveDb
+                          ? 'border-[#0E7C86] bg-[#E6F4F5]/75'
+                          : 'border-[#D4C9B8] bg-white hover:bg-[#FAF6EF]',
+                      )}
+                    >
+                      <p className="text-xs font-bold text-[#1B2433]">
+                        {m.newBill.step2.modeMockTitle}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#5B6472]">
+                        {m.newBill.step2.modeMockDesc}
+                      </p>
+                    </button>
+                  </div>
+                </div>
+
                 <div>
                   <label
                     htmlFor="merchant-name"
@@ -592,18 +646,6 @@ export default function NewBillPage() {
                           className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D4C9B8] bg-white px-3 py-2 font-mono text-xs text-[#1B2433]"
                         />
                       </div>
-
-                      {currency === 'USD' ? (
-                        <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-xs font-medium text-[#1B2433]">
-                          <input
-                            type="checkbox"
-                            checked={saveLiveDb}
-                            onChange={(e) => setSaveLiveDb(e.target.checked)}
-                            className="h-4 w-4 rounded accent-[#0E7C86]"
-                          />
-                          <span>{m.newBill.step2.saveToDbLabel}</span>
-                        </label>
-                      ) : null}
                     </div>
                   ) : null}
                 </div>

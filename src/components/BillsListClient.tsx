@@ -99,10 +99,17 @@ export function BillsListClient({ liveBills }: { liveBills: BillViewModel[] }) {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-[15px] font-semibold text-[#1B2433]">
-                          {bill.title}
-                        </p>
-                        <p className="truncate text-xs text-[#5B6472]">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate text-[15px] font-semibold text-[#1B2433]">
+                            {bill.title}
+                          </p>
+                          {bill.source === 'live' ? (
+                            <Chip tone="active" className="px-2 py-0.5 text-[10px]">
+                              {m.bills.liveBadge}
+                            </Chip>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-[#5B6472]">
                           {bill.merchantName} · {bill.merchantCity}
                         </p>
                       </div>

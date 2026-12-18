@@ -1,0 +1,136 @@
+# Korpuy
+
+**Every share builds the bridge home.**
+
+Korpuy is a calm, mobile-first web app where relatives abroad split and settle one bill back home together in Circle Testnet USDC on Stellar. Someone at home scans a clinic or school QR code and shares a link on WhatsApp; relatives open the link, see live bridge progress, reserve a share under a database lock, and settle transparently on Stellar Testnet.
+
+Built for the **Build Your Bridge** hackathon (**Payments & Remittances** & **Stellar Payments with Fystack & Gaian** tracks).
+
+---
+
+## What It Solves
+
+Cross-border family support is usually fragmented across separate bank transfers, opaque FX spreads, and awkward coordination in group chats ("did anyone pay Aunt Maria's clinic bill yet?").
+
+Korpuy turns one bill into a single shared link:
+1. **No wallet required at home:** The bill creator enters or scans the recipient once and shares a link.
+2. **Visual shared progress (`BridgeProgress`):** An SVG 10-stone arch bridge fills proportionally in each relative's color as shares settle—even partial segments—until the final stone locks in at 100%.
+3. **Race-condition safe share locking:** Concurrent relatives cannot double-pay the final remaining balance; reservations lock the bill row in Neon Postgres (`FOR UPDATE`) with a 120-second quote TTL.
+4. **Custodial & verifiable settlement:** Payer Testnet USDC deposits route into a shared **Fystack MPC** escrow vault and settle to the recipient with verifiable `stellar.expert` transaction links.
+
+---
+
+## Architecture & Stellar Ecosystem Tools
+
+| Layer | Technology | Role in Korpuy |
+| --- | --- | --- |
+| **Network & Asset** | **Stellar Testnet** + **Circle Testnet USDC** (`@stellar/stellar-sdk`) | Unsigned XDR construction & verification (`src/lib/stellar.ts`), Ed25519 signature ownership checks & Horizon Testnet verification (`src/lib/horizon-verify.ts`). |
+| **MPC Custody** | **Fystack Enterprise Sandbox** (`src/lib/fystack.ts`) | Ed25519 Client Key Pair + HMAC-SHA256 authentication, replay-safe timestamp pacing, shared Stellar Testnet escrow vault, deposit indexing, and idempotent merchant withdrawal payouts. |
+| **Local QR / Fiat Bridge** | **Gaian Network SDK** (`@gaian-network/sdk`, `src/lib/gaian.ts`) | Phase 1 CLI proof-of-payment & diagnostics (`npm run phase1:gaian`, `npm run gaian:diagnose`) supporting VietQR parsing, KYC, quoting, and Stellar order XDR decoding. *(Web UI local-currency flows such as VND/PHP/TRY simulate local payout while live USD bills settle on-chain via Fystack MPC.)* |
+| **Database & Locking** | **Neon Postgres** + **Drizzle ORM** (`src/db/schema.ts`) | Persists `bills` and `payments`, keeps raw `qrString` strictly server-side, enforces pessimistic row locks on reservations, and expires untouched quotes after 120s. |
+| **Wallet Signing** | **Freighter** (`@stellar/freighter-api`) | Browser Testnet transaction signing for live Neon + Fystack bills (`PaySheet`), alongside a calm simulated email flow for previewing local-currency demos without an extension. |
+| **Frontend** | **Next.js 16 App Router**, TypeScript, Tailwind CSS, Lucide Icons, Framer Motion | Mobile-first `390px` layout, Fraunces + Inter typography, WCAG AA contrast, `prefers-reduced-motion`, and i18n-ready copy in `messages/en.json`. |
+
+### Payment & Settlement Flow (Live Mode)
+
+```text
+Home / New Bill (/new)
+  └─ POST /api/bills ──► Verify merchant Testnet USDC trustline & resolve Fystack escrow vault
+                              └─ Store bill in Neon Postgres -> share /b/[slug]
+Bill Page (/b/[slug])
+  └─ POST /api/bills/[token]/payments
+       └─ Postgres FOR UPDATE lock -> reserve remaining share (120s TTL)
+       └─ Build & verify unsigned Stellar Testnet USDC XDR -> Fystack escrow address
+  └─ User signs in Freighter & submits to Stellar Horizon Testnet
+  └─ POST /api/payments/[id]/submitted
+       └─ Verify signed XDR + Horizon tx hash/source/destination/amount/memo
+       └─ Trigger idempotent Fystack MPC withdrawal payout to merchant
+Receipt (/b/[slug]/receipt/[shareId] & /r/[paymentId])
+  └─ Live polling via getPaymentStatusWithSync -> deposit + payout links on stellar.expert
+```
+
+---
+
+## Routes & Screens
+
+- **`/`** — Home landing page with live bridge preview, 3-step explainer (*Scan, Share, Pay together*), and links to the Hanoi VND demo and live Fystack Testnet bill.
+- **`/new`** — 3-step bill creation flow with QR camera scanner (`jsQR`) + paste QR text + fixed-amount QR rejection error state, mode toggle (*Live Stellar Testnet + Fystack* vs *Simulated local currency*), and Copy/WhatsApp sharing.
+- **`/bills`** — List of live Neon Postgres bills and simulated demo bills with compact `BridgeProgress` thumbnails and status chips.
+- **`/b/[slug]`** — Main shared bill screen: `MerchantCard`, 10-stone `BridgeProgress`, remaining balance, quick-pick chips (*Quarter, Half, The rest, Custom*), payer contribution rows, and `PaySheet` bottom sheet.
+  - Built-in Hanoi VND mock demo: `/b/hanoi-clinic` (`4,200,000 ₫` with payers Minh, Lan, and Aisha).
+  - Live seeded Neon + Fystack Testnet bill: `/b/san-mateo-clinic` (`$12.00 USD`, created via `npm run seed:demo`).
+- **`/b/[slug]/receipt/[shareId]`** (plus `/r/[paymentId]` for live DB payment IDs) — Receipt with 4-step `StatusStepper`, shortened transaction ID, `stellar.expert` link, and receipt sharing.
+- **Dev State Switcher**: Available in development (`npm run dev`) or via `?dev=1` to preview `loading`, `empty`, `offline`, `fully_paid`, `quote_expired`, `insufficient_usdc`, `kyc_pending`, `payment_failed`, and `qr_unsupported`.
+
+---
+
+## Local Setup & Quickstart
+
+### Prerequisites
+- Node.js 20+ (tested on Node 24)
+- A **Neon Postgres** database URL
+- **Fystack Enterprise Sandbox** API credentials (`https://enterprise-sandbox.fystack.io/`)
+- *(Optional for live browser payments)* **Freighter** browser extension switched to **Stellar Testnet** with Testnet XLM and Circle Testnet USDC (`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`)
+
+### 1. Install dependencies & configure environment
+
+```bash
+npm install
+cp .env.local.example .env.local
+```
+
+Fill in `.env.local` (sandbox/testnet only — production/mainnet values are rejected by `assertSandboxAndTestnetOnly` in `src/lib/env.ts`):
+
+- `DATABASE_URL` & `DATABASE_URL_UNPOOLED` (Neon Postgres)
+- `FYSTACK_API_KEY`, `FYSTACK_WORKSPACE_ID`, and either `FYSTACK_PRIVATE_KEY` / `FYSTACK_PRIVATE_KEY_PATH` (Ed25519) or `FYSTACK_API_SECRET` (HMAC)
+- `FYSTACK_ENV=sandbox`, `FYSTACK_BASE_URL=https://api.enterprise-sandbox.fystack.io`
+- `STELLAR_NETWORK=testnet`, `STELLAR_HORIZON_URL=https://horizon-testnet.stellar.org`
+- *(Optional CLI scripts only)* `STELLAR_TESTNET_SECRET_KEY`, `GAIAN_API_KEY`, `GAIAN_API_SECRET`, `GAIAN_ENV=sandbox`
+
+### 2. Push schema & seed the live demo bill
+
+```bash
+npm run db:push
+npm run seed:demo
+```
+
+### 3. Run locally
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000`:
+- Visit `/b/san-mateo-clinic` to test a live Neon Postgres + Fystack MPC bill with Freighter on Stellar Testnet.
+- Visit `/b/hanoi-clinic?dev=1` to explore the VND clinic bridge demo and all preview states.
+
+---
+
+## Tests & Verification Scripts
+
+```bash
+# TypeScript strict check
+npm run typecheck
+
+# Offline unit & domain tests (env guards, integer BigInt money math, XDR tampering, Fystack Ed25519/HMAC parity, concurrency summary)
+npm run test:phase1
+npm run test:phase2
+
+# Production build
+npm run build
+
+# End-to-end verification against Neon Postgres & Fystack Sandbox
+npx tsx scripts/verify-neon-e2e.ts
+
+# Phase 1 standalone CLI proofs (requires funded Testnet secret key in .env.local)
+npm run phase1:proof   # Stellar Testnet USDC deposit -> Fystack MPC withdrawal payout
+npm run phase1:gaian   # Gaian Sandbox VietQR -> Stellar XDR proof
+```
+
+---
+
+## Safety & Security Guardrails
+
+- **Strict Testnet/Sandbox Enforcement:** `assertSandboxAndTestnetOnly` rejects any mainnet Stellar passphrase, Horizon URL, or production Fystack/Gaian endpoint.
+- **Exact Money Math:** All fiat and Stellar stroop conversions use integer `BigInt` helpers in `src/lib/money.ts` and `src/lib/bill-math.ts` (never floating-point currency math).
+- **Zero Private Key Storage:** Signing keys never leave Freighter (in the web app) or server environment variables (for CLI proofs). Raw payment QR strings (`bills.qr_string`) are stored server-side and excluded from public API payloads.

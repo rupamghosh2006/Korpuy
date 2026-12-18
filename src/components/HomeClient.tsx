@@ -102,12 +102,19 @@ export function HomeClient() {
                   {m.home.secondaryCta}
                 </Link>
                 <Link
-                  href="/bills"
+                  href="/b/san-mateo-clinic"
                   className={buttonVariants({ variant: 'secondary', size: 'sm', fullWidth: true })}
                 >
-                  {m.home.myBillsCta}
+                  {m.home.liveDemoCta}
                 </Link>
               </div>
+
+              <Link
+                href="/bills"
+                className={buttonVariants({ variant: 'ghost', size: 'sm', fullWidth: true })}
+              >
+                {m.home.myBillsCta}
+              </Link>
             </div>
           </section>
 

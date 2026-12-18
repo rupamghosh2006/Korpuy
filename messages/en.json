@@ -31,7 +31,8 @@
     "headline": "Share a bill back home, together.",
     "subtitle": "Scan a clinic or school QR code, share one calm link on WhatsApp, and let relatives pitch in with digital dollars (USDC).",
     "primaryCta": "Start a bill",
-    "secondaryCta": "See Hanoi clinic demo",
+    "secondaryCta": "Hanoi clinic (VND)",
+    "liveDemoCta": "Live Fystack bill",
     "myBillsCta": "View my bills",
     "stepsHeading": "How it works",
     "steps": {
@@ -71,6 +72,11 @@
       "merchantNameLabel": "Place name",
       "cityLabel": "City",
       "currencyLabel": "Local currency",
+      "modeLabel": "How should this bill run?",
+      "modeLiveTitle": "Live Stellar Testnet + Fystack (USD)",
+      "modeLiveDesc": "Saves to Neon Postgres and settles real Testnet USDC via Fystack MPC custody.",
+      "modeMockTitle": "Simulated local currency (VND / PHP / TRY)",
+      "modeMockDesc": "Instant local-currency bridge preview with simulated payout.",
       "advancedToggle": "Testnet payout options (optional)",
       "stellarAddressLabel": "Testnet recipient address",
       "saveToDbLabel": "Save live on Stellar Testnet database (USD only)",
@@ -151,6 +157,14 @@
       "devOptionToggle": "Testnet browser extension option",
       "connectFreighter": "Use Freighter Testnet account instead"
     },
+    "stepFreighter": {
+      "title": "Pay with Freighter (Stellar Testnet)",
+      "description": "This live bill reserves your share in Neon Postgres and settles Circle Testnet USDC via Fystack MPC custody.",
+      "connectButton": "Connect Freighter (Testnet)",
+      "connectedLabel": "Connected on Stellar Testnet",
+      "fallbackToggle": "No Freighter installed? Preview with email instead",
+      "backToFreighter": "Use Freighter Testnet instead"
+    },
     "stepper": {
       "locking": "Locking the rate",
       "signing": "Signing",
@@ -176,6 +190,7 @@
     "title": "My bills",
     "subtitle": "Every family bill you started or pitched in on.",
     "startNew": "Start a new bill",
+    "liveBadge": "Live Stellar + Fystack",
     "emptyTitle": "No bills here yet",
     "emptyBody": "When you scan a clinic or school QR code, or open a family link, your bills will appear right here.",
     "paidOf": "{paid} of {total}",

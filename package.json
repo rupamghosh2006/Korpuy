@@ -12,6 +12,7 @@
     "phase1:gaian": "tsx scripts/phase1-proof-of-payment.ts",
     "gaian:diagnose": "tsx scripts/diagnose-gaian.ts",
     "testnet:setup-usdc": "tsx scripts/setup-testnet-usdc.ts",
+    "seed:demo": "tsx scripts/seed-live-demo.ts",
     "test:phase1": "tsx --test tests/phase1-offline.test.ts",
     "test:phase2": "tsx --test tests/phase2-domain.test.ts",
     "typecheck": "tsc --noEmit"
